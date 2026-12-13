@@ -326,7 +326,8 @@ aside::-webkit-scrollbar-thumb { background: var(--color-scrollbar); border-radi
 .alert-list .body { flex: 1; min-width: 0; }
 .alert-list .meta { color: var(--color-text-muted); font-size: var(--fs-caption); margin-bottom: 1px; }
 .alert-list li.acked { opacity: .55; }
-.alert-list .ack { align-self: center; }
+.alert-list .ack { align-self: center; display: flex; flex-direction: column; }
+.alert-list .ack .btn { padding: 3px 6px; }
 .sev-critical { background: var(--sev-critical); } .sev-high { background: var(--sev-high); }
 .sev-medium { background: var(--sev-medium); } .sev-low { background: var(--sev-low); }
 .log li { font-size: var(--fs-caption); color: var(--color-text-secondary); padding: 4px 0; border-bottom: 1px solid #F0F0F0; display: flex; gap: 8px; }

@@ -471,16 +471,33 @@ function renderAlerts(list) {
   $("#alert-list").innerHTML = list.slice(0, 12).map((a) => `
     <li class="${a.acked_ts ? "acked" : ""}"><span class="sev sev-${a.severity}"></span>
       <div class="body"><div class="meta">${fmtTime(a.ts)} · ${esc(a.source)} · ${esc(a.severity)}${a.acked_ts ? " · acknowledged" : ""}</div>${esc(a.message)}</div>
-      ${a.acked_ts ? "" : `<button class="btn flat ack" data-ack="${a.id}">Ack</button>`}</li>`).join("") || '<li class="empty-note">No alerts yet</li>';
+      <span class="ack">${a.acked_ts ? "" : `<button class="btn flat" data-ack="${a.id}">Ack</button>`}<button class="btn flat" data-share="${a.id}" title="Copy a message for SMS or Viber">Share</button></span></li>`).join("") || '<li class="empty-note">No alerts yet</li>';
   $$("[data-ack]").forEach((b) => (b.onclick = () => ack(+b.dataset.ack)));
+  $$("[data-share]").forEach((b) => (b.onclick = () => shareAlert(list.find((a) => a.id === +b.dataset.share))));
   const dot = $("#node-dot");
   if (dot) dot.classList.toggle("alert", open.length > 0);
-  $("#conn-dot").classList.toggle("alert", open.length > 0);
+  $("#alert-pill").hidden = !open.length;
+  $("#alert-pill-text").textContent = `${open.length} alert${open.length > 1 ? "s" : ""}`;
   // pop a toast for each new alert
   if (list.length && lastAlertId !== null && list[0].id > lastAlertId && !list[0].acked_ts) toast(`⚠ ${list[0].message}`, true);
   if (list.length) lastAlertId = Math.max(lastAlertId ?? 0, list[0].id);
   else lastAlertId = 0;
 }
+// short bilingual message that a ranger or community group can forward
+async function shareAlert(a) {
+  const when = new Date(a.ts * 1000).toLocaleString();
+  const where = pilot ? `${pilot.name} (${pilot.lat.toFixed(4)}, ${pilot.lon.toFixed(4)})` : "pilot area";
+  const link = pilot ? `https://maps.google.com/?q=${pilot.lat},${pilot.lon}` : "";
+  const text = `forest-i alert (${a.severity}) ${when}\n${a.message}\nPlace: ${where}\nPlease check and report back. ${link}\n\n` +
+    `forest-i सतर्कता: ${where} मा सम्भावित आगलागी/धुवाँ संकेत। कृपया जाँच गरी जानकारी दिनुहोस्।`;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Alert message copied. Paste it into SMS or Viber.");
+  } catch (e) {
+    dialog("Copy this message", `<pre style="white-space:pre-wrap;font:inherit">${esc(text)}</pre>`);
+  }
+}
+
 async function ack(id) {
   await post("/api/alerts/ack", id ? { id } : {});
   renderAlerts(await api("/api/alerts"));
