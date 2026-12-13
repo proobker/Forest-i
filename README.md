@@ -57,7 +57,7 @@ flowchart LR
     subgraph OUT["📤 What comes out"]
         direction TB
         DASH["🗺️ Web dashboard<br/>English and Nepali"]
-        SHIELD["🚨 LED, buzzer, pump<br/>on the shield"]
+        SHIELD["🚨 LED and buzzer<br/>on the shield"]
         AI["🤖 Gemini report"]
         WA["📱 WhatsApp<br/>field team"]
     end
@@ -179,8 +179,6 @@ These buttons talk to the Arduino over USB. The Pi only sends commands from a fi
 | **Alert on / Alert off** | Red LED, blinking LED1 and beeping, on or off |
 | **Beep** | A short beep to check the buzzer |
 | **LED test** | Turns the RGB LED blue |
-| **Sprinkler pump → Run pump** | 2, 3, 5 or 10 s after a confirm box. Always switches itself off. 10 s is a hard limit, enforced twice (Pi and Uno) |
-| **Stop** | Stops the pump right now |
 | **Start test / End test** | Wrap a smoke test (incense near the MQ-2). System health then reports delay, misses and false alarms |
 
 </details>
@@ -226,7 +224,6 @@ Every card has ⓘ (explain), ⬇ (download its data as JSON) and ⤢ (collapse)
 | **SW2** | "Fire or smoke seen here": critical field report |
 | **RGB LED** | Green = calm, red = open alert |
 | **LED1** blinking + **buzzer** | Open alert |
-| **LED2** | Pump running |
 
 </details>
 
@@ -396,7 +393,7 @@ How forest-i measures up, part by part. ✅ = done and working on real hardware.
 | 🤖 **AI that helps, not hallucinates** | ✅ | Gemini writes reports from our computed facts only; falls back to a plain report if the AI is down |
 | 📱 **Reaches people** | ✅ | One-tap WhatsApp report, bilingual share message, SW2 field report |
 | 🇳🇵 **Local language** | ✅ | Full Nepali label switch |
-| 🛡️ **Safety** | ✅ | Command whitelist, input validation, pump capped at 10 s twice over, no secrets in the repo |
+| 🛡️ **Safety** | ✅ | Command whitelist, input validation, no secrets in the repo |
 | 🧪 **Tested** | ✅ | 17 automated tests; bugs found on real hardware were fixed and covered by tests |
 | 🎨 **Design** | ✅ | GIS layout with layers panel, legend, swipe compare, time slider and statistics cards |
 | 📖 **Documentation** | ✅ | This README, in-app ⓘ help on every card, setup script, API table |
@@ -456,7 +453,6 @@ sudo systemctl restart forest-i     # after changing forest-i.env
 | `FI_FIRMS_MAP_KEY` | empty | Free FIRMS key, only for hotspot dates older than 7 days |
 | `FI_TEMP_HIGH` / `FI_HUMIDITY_LOW` | `45` / `20` | Alert limits |
 | `FI_GAS_WARMUP_S` | `240` | MQ-2 warm-up time (seconds) |
-| `FI_AUTO_PUMP` | `0` | `1` = run the pump for 3 s on a smoke alert |
 | `FI_PILOT_NAME`, `FI_PILOT_LAT`, `FI_PILOT_LON`, `FI_PILOT_BBOX` | Chure foothills | Pilot area |
 
 </details>
@@ -488,11 +484,13 @@ sudo systemctl restart forest-i     # after changing forest-i.env
 python -m pytest -q tests
 ```
 
-17 tests: smoke baseline, Angström index, risk score, dry days, distance, smoke-test scoring, Nepal border filter, keeping hotspots when a feed fails, and the API (input checks, smoke alert + acknowledge, command whitelist, pump cap, trial report, loose or unplugged MQ-2, hot and dry alerts, 3-day forecast and WhatsApp link).
+17 tests: smoke baseline, Angström index, risk score, dry days, distance, smoke-test scoring, Nepal border filter, keeping hotspots when a feed fails, and the API (input checks, smoke alert + acknowledge, command whitelist, trial report, loose or unplugged MQ-2, hot and dry alerts, 3-day forecast and WhatsApp link).
 
 </details>
 
 ## 🔧 Hardware
+
+Our build uses **only** the Raspberry Pi, Arduino Uno + 9-in-1 learning shield, MQ-2 gas sensor, and a USB webcam:
 
 | Part | Job |
 |---|---|
@@ -500,8 +498,6 @@ python -m pytest -q tests
 | 🔌 Arduino Uno + 9-in-1 learning shield (B04505) | DHT11, light sensor, 2 buttons, LEDs, RGB LED, buzzer |
 | 💨 MQ-2 gas sensor | Smoke and combustible gas |
 | 📷 USB webcam | Live view and flame-colour check |
-| 💧 Small pump + MOSFET or relay driver | Tabletop sprinkler |
-| 📡 ESP32 + MQ-2 (optional) | A second smoke node over Wi-Fi |
 
 <details>
 <summary><b>🪛 Wiring</b></summary>
@@ -510,18 +506,15 @@ python -m pytest -q tests
 |---|---|
 | MQ-2 **AO** | Uno **A3** (AO, not DO) |
 | MQ-2 VCC / GND | Uno 5V / GND |
-| Pump driver input | Uno **D7** (via a MOSFET or relay driver, never straight to the pump) |
 | Uno USB | Raspberry Pi USB |
 | Webcam | Raspberry Pi USB (powered hub if it keeps dropping) |
 
-Shield pins: SW1 = D2, SW2 = D3, DHT11 = D4, buzzer = D5, RGB = D9/D10/D11, LED2 = D12, LED1 = D13, LDR = A1.
+Shield pins: SW1 = D2, SW2 = D3, DHT11 = D4, buzzer = D5, RGB = D9/D10/D11, LED1 = D13, LDR = A1.
 
-**⚠️ Safety**
+**⚠️ Notes**
 
-- Never put 5 V on an ESP32 pin: use the 10 kΩ / 20 kΩ divider from MQ-2 AO into GPIO34.
-- Give the pump its own supply, a flyback diode, a fuse and a common ground.
-- The pump only runs when someone asks, for 10 s at most, and always switches itself off.
 - Don't hold a button while the Uno starts: the firmware learns each button's resting level at power-on.
+- MQ-2 AO connects straight to Uno A3 (the Uno runs on 5 V, so no voltage divider is needed).
 
 </details>
 
@@ -530,16 +523,15 @@ Shield pins: SW1 = D2, SW2 = D3, DHT11 = D4, buzzer = D5, RGB = D9/D10/D11, LED2
 
 ```bash
 arduino-cli compile -b arduino:avr:uno firmware/uno_control_panel -u -p /dev/ttyACM0
-arduino-cli compile -b esp32:esp32:esp32 firmware/esp32_sensor_node
 ```
 
-The Uno needs the Adafruit "DHT sensor library". For the ESP32, copy `secrets.example.h` to `secrets.h` with your Wi-Fi and the Pi's address (`secrets.h` is never committed).
+The Uno needs the Adafruit "DHT sensor library".
 
 | Direction | Message |
 |---|---|
-| Uno → Pi, every 2 s | `{"dev":"UNO_PANEL","t":24.5,"h":49,"ldr":761,"gas":70,"gas_ok":1,"pump":0}` |
-| Uno → Pi, events | `{"evt":"sw1"}` `{"evt":"sw2"}` `{"evt":"boot"}` `{"evt":"pump_off"}` |
-| Pi → Uno | `ALERT 0\|1` · `PUMP <ms>` · `STOP` · `BUZZ <ms>` · `RGB R\|G\|B\|Y\|O` · `PING` |
+| Uno → Pi, every 2 s | `{"dev":"UNO_PANEL","t":24.5,"h":49,"ldr":761,"gas":70,"gas_ok":1}` |
+| Uno → Pi, events | `{"evt":"sw1"}` `{"evt":"sw2"}` `{"evt":"boot"}` |
+| Pi → Uno | `ALERT 0\|1` · `BUZZ <ms>` · `RGB R\|G\|B\|Y\|O` · `PING` |
 
 </details>
 
@@ -578,7 +570,6 @@ We'd rather tell you than have you find out:
 - The camera check only looks at colour. An orange jacket can fool it.
 - The risk score is an explained checklist, not a trained model. With no labelled test set, **we don't claim an accuracy number**.
 - The AI only rewrites our numbers. Read the report before you send it.
-- The pump is a tabletop sprinkler, not a fire engine.
 
 ## 📚 Data sources
 

@@ -83,8 +83,6 @@ def process(device_id, source, data):
         raise_alert(device_id, "gas", "high",
                     f"MQ-2 reading {data['gas_raw']} is {data['gas_rise_pct']}% above baseline "
                     f"{data['gas_baseline']} (z={data['gas_z']}), possible smoke, verify on camera")
-        if config.AUTO_PUMP:
-            command(f"PUMP 3000", "auto")
     t = data.get("temperature")
     if t is not None and t >= config.TEMP_HIGH_C:
         raise_alert(device_id, "temp", "medium", f"Temperature {t:.1f}°C ≥ {config.TEMP_HIGH_C}°C")
@@ -113,8 +111,7 @@ def on_uno(msg):
     else:
         dev = msg.get("dev", "UNO_PANEL")
         gas = msg.get("gas")
-        data = {"temperature": msg.get("t"), "humidity": msg.get("h"), "light_raw": msg.get("ldr"),
-                "pump_on": msg.get("pump")}
+        data = {"temperature": msg.get("t"), "humidity": msg.get("h"), "light_raw": msg.get("ldr")}
         if gas is not None and (msg.get("gas_ok", 1) == 0 or gas == 0):
             # jumping around = loose wire; stuck at 0 = no power or AO off. Neither is smoke, so skip the smoke check.
             why = "is jumping around" if gas else "reads 0 (no power or AO wire off)"
@@ -130,8 +127,6 @@ def on_uno(msg):
 def command(cmd, by="dashboard"):
     if not valid(cmd):
         raise HTTPException(400, f"Command not allowed: {cmd}")
-    if cmd.startswith("PUMP") and int(cmd.split()[1]) > config.PUMP_MAX_MS:
-        raise HTTPException(400, f"Pump run capped at {config.PUMP_MAX_MS} ms")
     sent = bridge.send(cmd)
     note = "sent to Uno" if sent else "NOT sent, Uno offline"
     log("command", f"{cmd} by {by}: {note}")
@@ -260,8 +255,7 @@ def status():
     return {"uptime_s": int(now - STARTED),
             "serial": {"connected": bridge.connected, "port": bridge.port},
             "camera": {"ok": cam.ok, "error": cam.error, "flame_frac": round(cam.flame_frac, 4)},
-            "open_alerts": db.open_alert_count(), "auto_pump": config.AUTO_PUMP,
-            "pump_max_ms": config.PUMP_MAX_MS, "devices_10min": s, "pilot": config.PILOT}
+            "open_alerts": db.open_alert_count(), "devices_10min": s, "pilot": config.PILOT}
 
 
 @app.get("/api/hotspots")

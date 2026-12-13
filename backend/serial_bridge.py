@@ -1,7 +1,7 @@
 """Talks to the Arduino Uno over USB serial.
 
 The Uno sends one JSON line at a time, for example
-  {"dev":"UNO_PANEL","t":24.1,"h":55,"lm35":25.3,"ldr":612,"pump":0}
+  {"dev":"UNO_PANEL","t":24.1,"h":55,"ldr":612,"gas":310,"gas_ok":1}
 or a button event like {"evt":"sw1"}.
 We send back short text commands (see COMMANDS).
 """
@@ -19,8 +19,6 @@ except ImportError:  # still works without pyserial, just no Uno
 # only these commands are ever sent to the board
 COMMANDS = {
     "ALERT": re.compile(r"^ALERT [01]$"),
-    "PUMP": re.compile(r"^PUMP (\d{1,5})$"),     # milliseconds, the Uno also stops at 10 s
-    "STOP": re.compile(r"^STOP$"),
     "BUZZ": re.compile(r"^BUZZ (\d{1,4})$"),     # ms
     "RGB": re.compile(r"^RGB [RGBYO]$"),         # red/green/blue/yellow/off
     "PING": re.compile(r"^PING$"),

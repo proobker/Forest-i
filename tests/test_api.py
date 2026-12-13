@@ -43,11 +43,11 @@ def test_gas_spike_raises_one_alert(client):
     assert client.post("/api/alerts/ack", json={}).json()["acked"] == 1
 
 
-def test_only_known_commands_and_pump_is_capped(client):
+def test_only_known_commands_are_allowed(client):
     assert client.post("/api/command", json={"cmd": "rm -rf"}).status_code == 400
-    assert client.post("/api/command", json={"cmd": "PUMP 60000"}).status_code == 400
-    r = client.post("/api/command", json={"cmd": "pump 3000"})
-    assert r.status_code == 200 and r.json()["cmd"] == "PUMP 3000"
+    assert client.post("/api/command", json={"cmd": "PUMP 3000"}).status_code == 400
+    r = client.post("/api/command", json={"cmd": "buzz 400"})
+    assert r.status_code == 200 and r.json()["cmd"] == "BUZZ 400"
 
 
 def test_trial_report(client):

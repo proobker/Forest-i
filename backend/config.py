@@ -31,5 +31,3 @@ WHATSAPP_TO = env("FI_WHATSAPP_TO", "")          # number for reports, e.g. 9779
 GAS_WARMUP_S = int(env("FI_GAS_WARMUP_S", "240"))  # a cold MQ-2 needs a few minutes
 TEMP_HIGH_C = float(env("FI_TEMP_HIGH", "45"))
 HUMIDITY_LOW = float(env("FI_HUMIDITY_LOW", "20"))
-AUTO_PUMP = env("FI_AUTO_PUMP", "0") == "1"       # off by default, the pump should be run by hand
-PUMP_MAX_MS = 10_000                              # the Uno has the same limit

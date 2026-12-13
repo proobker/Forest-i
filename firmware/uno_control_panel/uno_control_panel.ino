@@ -1,12 +1,10 @@
 // forest-i Arduino Uno control panel (9-in-1 learning shield, tested on B04505) <-> Raspberry Pi over USB 115200
 //
-// Uno -> Pi, one JSON line every 2 s:  {"dev":"UNO_PANEL","t":24.0,"h":55,"ldr":512,"gas":310,"gas_ok":1,"pump":0}
-//          events:                     {"evt":"sw1"}  {"evt":"sw2"}  {"evt":"pump_off"}  {"evt":"boot"}
-// Pi -> Uno commands (one per line):   ALERT 0|1   PUMP <ms>   STOP   BUZZ <ms>   RGB R|G|B|Y|O   PING
+// Uno -> Pi, one JSON line every 2 s:  {"dev":"UNO_PANEL","t":24.0,"h":55,"ldr":512,"gas":310,"gas_ok":1}
+//          events:                     {"evt":"sw1"}  {"evt":"sw2"}  {"evt":"boot"}
+// Pi -> Uno commands (one per line):   ALERT 0|1   BUZZ <ms>   RGB R|G|B|Y|O   PING
 //
 // SW1 = acknowledge alerts (field team saw it).  SW2 = "fire observed" human report.
-// D7 goes to a MOSFET or relay driver for the pump, never straight to the pump. Pump runs are capped here
-// as well as on the Pi, and always switch off on their own.
 //
 // MQ-2 gas sensor: AO -> A3, VCC -> 5V, GND -> GND (the Uno runs on 5 V, so no divider needed).
 // gas_ok is 0 when the A3 reading jumps around a lot, which means a loose or missing wire.
@@ -18,15 +16,14 @@
 
 #include <DHT.h>
 
-const uint8_t SW1 = 2, SW2 = 3, DHT_PIN = 4, BUZZER = 5, PUMP = 7;
-const uint8_t RGB_R = 9, RGB_G = 10, RGB_B = 11, LED2 = 12, LED1 = 13;
+const uint8_t SW1 = 2, SW2 = 3, DHT_PIN = 4, BUZZER = 5;
+const uint8_t RGB_R = 9, RGB_G = 10, RGB_B = 11, LED1 = 13;
 const uint8_t LDR = A1, MQ2 = A3;
 const bool RGB_ACTIVE_LOW = false;     // check your shield's RGB LED polarity and flip if colours invert
-const unsigned long PUMP_MAX_MS = 10000;
 
 DHT dht(DHT_PIN, DHT11);
 bool alertOn = false;
-unsigned long pumpUntil = 0, buzzUntil = 0, lastSend = 0;
+unsigned long buzzUntil = 0, lastSend = 0;
 char line[32];
 uint8_t len = 0;
 
@@ -43,22 +40,10 @@ void rgb(bool r, bool g, bool b) {
   digitalWrite(RGB_B, b ^ RGB_ACTIVE_LOW);
 }
 
-void pumpOff() {
-  if (digitalRead(PUMP)) Serial.println(F("{\"evt\":\"pump_off\"}"));
-  digitalWrite(PUMP, LOW);
-  digitalWrite(LED2, LOW);
-  pumpUntil = 0;
-}
-
 void handle(char* cmd) {
   if (!strncmp(cmd, "ALERT ", 6)) {
     alertOn = cmd[6] == '1';
     if (!alertOn) { digitalWrite(BUZZER, LOW); digitalWrite(LED1, LOW); }
-  } else if (!strncmp(cmd, "PUMP ", 5)) {
-    unsigned long ms = min((unsigned long)atol(cmd + 5), PUMP_MAX_MS);
-    if (ms > 0) { digitalWrite(PUMP, HIGH); digitalWrite(LED2, HIGH); pumpUntil = millis() + ms; }
-  } else if (!strcmp(cmd, "STOP")) {
-    pumpOff();
   } else if (!strncmp(cmd, "BUZZ ", 5)) {
     buzzUntil = millis() + min(atol(cmd + 5), 3000L);
     digitalWrite(BUZZER, HIGH);
@@ -102,7 +87,7 @@ void setup() {
   delay(50);
   sw1.idle = digitalRead(SW1);
   sw2.idle = digitalRead(SW2);
-  const uint8_t outs[] = {BUZZER, PUMP, RGB_R, RGB_G, RGB_B, LED1, LED2};
+  const uint8_t outs[] = {BUZZER, RGB_R, RGB_G, RGB_B, LED1};
   for (uint8_t p : outs) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
   dht.begin();
   rgb(false, true, false);
@@ -121,7 +106,6 @@ void loop() {
     }
   }
 
-  if (pumpUntil && (long)(now - pumpUntil) >= 0) pumpOff();
   if (buzzUntil && (long)(now - buzzUntil) >= 0) { buzzUntil = 0; if (!alertOn) digitalWrite(BUZZER, LOW); }
 
   // Alert pattern: red RGB, LED1 blinking, short beep every 2 s. Normal: green.
@@ -148,7 +132,6 @@ void loop() {
     Serial.print(F(",\"ldr\":")); Serial.print(ldr);
     Serial.print(F(",\"gas\":")); Serial.print(gas);
     Serial.print(F(",\"gas_ok\":")); Serial.print(gasSpread < 60 ? 1 : 0);   // a real MQ-2 changes slowly
-    Serial.print(F(",\"pump\":")); Serial.print(digitalRead(PUMP));
     Serial.println('}');
     if (!alertOn) rgb(false, true, false);
   }

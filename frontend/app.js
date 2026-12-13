@@ -30,7 +30,7 @@ const NE = {
   tagline: "नेपाल वन निगरानी", openPilot: "पाइलट क्षेत्र", layers: "तहहरू", basemap: "आधार नक्सा",
   analysis: "भू-उपग्रह विश्लेषण", fire: "आगलागी", hotspots: "भू-उपग्रह तातो बिन्दु", burn: "सम्भावित डढेलो क्षेत्र",
   forestry: "वन", vegloss: "सम्भावित वनस्पति क्षति", pilot: "पाइलट क्षेत्र सीमा", imagery: "भू-उपग्रह तस्बिर",
-  swipe: "पहिले / पछि तुलना", local: "स्थानीय सेन्सर", controls: "नियन्त्रण प्यानल", runPump: "पम्प चलाउनुहोस्",
+  swipe: "पहिले / पछि तुलना", local: "स्थानीय सेन्सर", controls: "नियन्त्रण प्यानल",
   stats: "तथ्याङ्क", alerts: "सतर्कता", allClear: "सबै सामान्य", ackAll: "सबै स्वीकार गर्नुहोस्",
   risk: "आगलागी-मौसम जोखिम", sensors: "स्थानीय सेन्सर नोड", camera: "क्यामेरा", activity: "गतिविधि",
   banner: "नक्साले सम्भावित परिवर्तन र ताप संकेत देखाउँछ। स्थलगत प्रमाणीकरण आवश्यक छ।",
@@ -92,7 +92,7 @@ const INFO = {
     <li><b>Wind</b>: 8 points from 12 km/h, 15 points from 25 km/h.</li>
     <li><b>Hotspots</b>: 5 points per VIIRS hotspot within 30 km in the last 7 days, up to 20.</li></ul>
     <p>Weather: Open-Meteo. Hotspots: NASA FIRMS.</p>`,
-  sensors: `<p>The Arduino Uno shield sends a reading every 2 s over USB: DHT11 temperature and humidity, light level, and the MQ-2 gas sensor on A3 (average of 16 reads). An optional ESP32 node can post MQ-2 readings over Wi-Fi too.</p>
+  sensors: `<p>The Arduino Uno shield sends a reading every 2 s over USB: DHT11 temperature and humidity, light level, and the MQ-2 gas sensor on A3 (average of 16 reads).</p>
     <p>The gateway learns a running baseline for the gas reading. It flags a reading that is far above normal (z ≥ 4) and at least 25% higher. It ignores the first 4 minutes while the heater warms up, and does not update the baseline during a spike.</p>
     <p>If the MQ-2 reading jumps around, the wire is loose: the card shows "check A3 wire" and smoke checks pause. Gas values are raw ADC counts and volts, not ppm.</p>`,
   camera: `<p>A USB webcam on the Raspberry Pi watches the tabletop forest model. The gateway also measures how much of the frame is flame coloured. This is a rough colour check that orange objects can fool, so it only raises a "please look" alert.</p>
@@ -564,7 +564,6 @@ const NAMES = {
   gas_baseline: ["Learned baseline", (v) => v], gas_rise_pct: ["Above baseline", (v) => `${v} %`], gas_z: ["Anomaly z-score", (v) => v],
   temperature: ["Temperature (DHT11)", (v) => `${v} °C`], humidity: ["Humidity (DHT11)", (v) => `${v} %`],
   lm35_c: ["Temperature (LM35)", (v) => `${v} °C`], light_raw: ["Light (LDR raw)", (v) => v], rssi: ["Wi-Fi signal", (v) => `${v} dBm`],
-  pump_on: ["Pump", (v) => (v ? "RUNNING" : "off")],
   gas_wiring_fault: ["MQ-2 wiring", () => "CHECK A3 WIRE"],
 };
 async function loadSensors() {
@@ -580,7 +579,7 @@ async function loadSensors() {
     if (d.gas_warming_up) rows.push(["MQ-2 status", "warming up / learning baseline"]);
     for (const [k, [label, f]] of Object.entries(NAMES)) {
       if (d[k] === undefined || d[k] === null) continue;
-      rows.push([label, f(d[k]), (k === "gas_raw" && d.gas_anomaly) || (k === "pump_on" && d.pump_on) || k === "gas_wiring_fault"]);
+      rows.push([label, f(d[k]), (k === "gas_raw" && d.gas_anomaly) || k === "gas_wiring_fault"]);
     }
   }
   kv("#sensor-table", rows);
@@ -596,7 +595,6 @@ function renderStatus(s) {
     ["Uno serial link", s.serial.connected ? `connected (${s.serial.port})` : "not connected", !s.serial.connected],
     ["Camera", s.camera.ok ? `streaming · flame-colour ${(s.camera.flame_frac * 100).toFixed(1)}%` : s.camera.error || "off"],
     ["Open alerts", s.open_alerts, s.open_alerts > 0],
-    ["Auto pump", s.auto_pump ? "on" : "off (manual only)"],
     ...s.devices_10min.map((d) => [`${d.device_id} delivery (10 min)`, `${d.delivery_pct}% · ${d.n} msgs`, d.delivery_pct < 90]),
   ];
   const t = state.trials;
@@ -646,13 +644,6 @@ async function sendCmd(cmd) {
   tick();
 }
 $$("[data-cmd]").forEach((b) => (b.onclick = () => sendCmd(b.dataset.cmd)));
-$("#btn-pump").onclick = async () => {
-  const ms = +$("#pump-ms").value;
-  const ok = await dialog("Run the sprinkler pump?",
-    `<p>The pump will run for <b>${ms / 1000} s</b> and then switch off by itself.</p>
-     <p>Check the water tank and wiring are away from the electronics and someone is watching.</p>`, true);
-  if (ok) sendCmd(`PUMP ${ms}`);
-};
 async function trialCmd(action) {
   try { await post("/api/trial", { action }); toast(action === "start" ? "Smoke test started" : "Smoke test ended"); } catch (e) { toast(e.message, true); }
   tick();
