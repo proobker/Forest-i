@@ -53,3 +53,9 @@ def test_score_trials_counts_hits_misses_and_false_alerts():
 def test_score_trials_back_to_back_tests_do_not_share_an_alert():
     r = risk.score_trials([(0, 100), (101, 120)], [101.5], grace_s=30)
     assert [t["detected"] for t in r["trials"]] == [False, True]
+
+
+def test_nepal_border_filter():
+    import public_data
+    assert public_data.in_nepal(85.324, 27.7172)       # Kathmandu
+    assert not public_data.in_nepal(80.909, 27.917)    # Lakhimpur, India (inside the bbox)

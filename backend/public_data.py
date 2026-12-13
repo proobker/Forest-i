@@ -19,6 +19,7 @@ FIRMS_FEEDS = {
     "VIIRS NOAA-21": "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_South_Asia_7d.csv",
 }
 SNAPSHOT = Path(__file__).resolve().parent.parent / "data" / "hotspots_7d.json"
+BORDER_FILE = Path(__file__).resolve().parent.parent / "frontend" / "data" / "npl_ADM0.geojson"
 _latest = {"data": None}
 
 
@@ -33,6 +34,35 @@ def _get(url, ttl):
     return body
 
 
+def _nepal_rings():
+    try:
+        g = json.loads(BORDER_FILE.read_text())["features"][0]["geometry"]
+    except (OSError, KeyError, ValueError):
+        return []  # no border file, fall back to the bounding box only
+    polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
+    return [p[0] for p in polys]
+
+
+NEPAL_RINGS = _nepal_rings()
+
+
+def in_ring(lon, lat, ring):
+    """Ray casting point-in-polygon check."""
+    inside = False
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def in_nepal(lon, lat):
+    return not NEPAL_RINGS or any(in_ring(lon, lat, r) for r in NEPAL_RINGS)
+
+
 def _parse_firms(text, satellite, bbox):
     w, s, e, n = bbox
     out = []
@@ -41,7 +71,7 @@ def _parse_firms(text, satellite, bbox):
             lat, lon = float(row["latitude"]), float(row["longitude"])
         except (KeyError, ValueError):
             continue
-        if w <= lon <= e and s <= lat <= n:
+        if w <= lon <= e and s <= lat <= n and in_nepal(lon, lat):
             t = row.get("acq_time", "0000").zfill(4)
             out.append({"lat": lat, "lon": lon, "date": row.get("acq_date"), "time_utc": f"{t[:2]}:{t[2:]}",
                         "satellite": satellite, "confidence": row.get("confidence"),
@@ -59,7 +89,9 @@ def hotspots(start_date=None, days=None):
         pts = _parse_firms(_get(url, 86400), "VIIRS S-NPP (archive)", bbox)
         return {"source": "NASA FIRMS archive", "range": f"{start_date} +{days}d", "points": pts}
     if _latest["data"] is None and SNAPSHOT.exists():
-        _latest["data"] = json.loads(SNAPSHOT.read_text())
+        data = json.loads(SNAPSHOT.read_text())
+        data["points"] = [p for p in data["points"] if in_nepal(p["lon"], p["lat"])]
+        _latest["data"] = data
     if _latest["data"] is None:
         return {"source": "NASA FIRMS VIIRS 375 m NRT", "range": "last 7 days", "points": [],
                 "loading": True, "fetched_ts": None}
