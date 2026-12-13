@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>forest-i · Nepal forest watch</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='%234F86C6'/><path fill='white' d='M17 13h1.5L12 4 5.5 13H7l-2.5 4H11v3h2v-3h6.5z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M17 13h1.5L12 3 5.5 13H7l-2.5 4H11v4h2v-4h6.5z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></symbol>
+  <symbol id="i-sensor" viewBox="0 0 24 24"><path d="M7.76 16.24C6.67 15.16 6 13.66 6 12s.67-3.16 1.76-4.24l1.42 1.42C8.45 9.9 8 10.9 8 12c0 1.1.45 2.1 1.17 2.83l-1.41 1.41zm8.48 0C17.33 15.16 18 13.66 18 12s-.67-3.16-1.76-4.24l-1.42 1.42C15.55 9.9 16 10.9 16 12c0 1.1-.45 2.1-1.17 2.83l1.41 1.41zM12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm8 2c0 2.21-.9 4.21-2.35 5.65l1.42 1.42C20.88 17.26 22 14.76 22 12s-1.12-5.26-2.93-7.07l-1.42 1.42C19.1 7.79 20 9.79 20 12zM6.35 6.35L4.93 4.93C3.12 6.74 2 9.24 2 12s1.12 5.26 2.93 7.07l1.42-1.42C4.9 16.21 4 14.21 4 12s.9-4.21 2.35-5.65z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24"><path d="M14 6l-3.75 5 2.85 3.8-1.6 1.2C9.81 13.75 7 10 7 10l-6 8h22L14 6z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8z"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></symbol>
+  <symbol id="i-lang" viewBox="0 0 24 24"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></symbol>
+</svg>
+
+<header>
+  <a class="logo" href="#" onclick="return false">
+    <span class="emblem"><svg><use href="#i-tree"/></svg></span>
+    <span class="word"><b>forest-i</b><span data-i18n="tagline">Nepal forest watch</span></span>
+  </a>
+  <div class="search">
+    <svg><use href="#i-search"/></svg>
+    <input id="search" placeholder="Search place, district or lat, lon" autocomplete="off" aria-label="Search places">
+    <ul id="search-results" hidden></ul>
+  </div>
+  <span class="spacer"></span>
+  <span id="demo-badge" class="demo-badge" hidden>Demo data</span>
+  <span class="pill-status" title="Gateway connection"><i id="conn-dot" class="dot"></i><span id="conn-text">Connecting</span></span>
+  <button class="hdr-act" id="btn-pilot"><svg><use href="#i-target"/></svg><span data-i18n="openPilot">Open pilot area</span></button>
+  <button class="hdr-act" id="btn-lang" title="English / नेपाली"><svg><use href="#i-lang"/></svg><span id="lang-label">नेपाली</span></button>
+  <button class="hdr-act" id="btn-help" title="About and limits"><svg><use href="#i-help"/></svg></button>
+</header>
+
+<main id="main">
+  <!-- LEFT: layers + controls -->
+  <aside id="left">
+    <div class="panel-head">
+      <h2 class="panel-title" data-i18n="layers">Layers</h2>
+    </div>
+    <div class="field">
+      <label data-i18n="basemap">Basemap</label>
+      <div class="select-wrap">
+        <div class="select"><select id="basemap">
+          <option value="sat">Satellite (Esri World Imagery)</option>
+          <option value="topo">Topographic (OpenTopoMap)</option>
+          <option value="osm">Streets (OpenStreetMap)</option>
+        </select></div>
+      </div>
+    </div>
+    <div class="field">
+      <label data-i18n="analysis">Satellite analysis</label>
+      <div class="select-wrap">
+        <div class="select"><select id="scenario"></select></div>
+        <button class="icon-btn" id="scenario-info" title="About this analysis"><svg><use href="#i-info"/></svg></button>
+      </div>
+    </div>
+
+    <div class="acc" id="layer-list">
+      <div class="acc-item open">
+        <button class="acc-row"><svg class="i"><use href="#i-flame"/></svg><span class="lbl" data-i18n="fire">Fire</span><span class="count" id="cnt-fire"></span><i class="chev"></i></button>
+        <div class="acc-body">
+          <div class="sub"><span class="info" title="VIIRS 375 m thermal anomalies from NASA FIRMS, last 7 days. A hotspot is a heat signal, not a confirmed fire."><svg><use href="#i-info"/></svg></span>
+            <span class="name"><span data-i18n="hotspots">Satellite hotspots</span><small>NASA FIRMS VIIRS · last 7 days</small></span>
+            <label class="toggle"><input type="checkbox" data-layer="hotspots" checked><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="sub"><span class="info" title="Circle used to count nearby hotspots for the fire-weather risk."><svg><use href="#i-info"/></svg></span>
+            <span class="name">Risk search radius<small>30 km around pilot centre</small></span>
+            <label class="toggle"><input type="checkbox" data-layer="radius"><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="sub"><span class="info" title="dNBR from Sentinel-2, spring 2021. Shows places where the burn index changed a lot. Leaf fall can also cause this."><svg><use href="#i-info"/></svg></span>
+            <span class="name"><span data-i18n="burn">Possible burn scars</span><small>Sentinel-2 dNBR · 2021 fire season</small></span>
+            <label class="toggle"><input type="checkbox" data-layer="burn"><span class="track"></span><span class="thumb"></span></label></div>
+        </div>
+      </div>
+      <div class="acc-item open">
+        <button class="acc-row"><svg class="i"><use href="#i-tree"/></svg><span class="lbl" data-i18n="forestry">Forestry</span><span class="count" id="cnt-forest"></span><i class="chev"></i></button>
+        <div class="acc-body">
+          <div class="sub"><span class="info" title="Tree-cover pixels where NDVI dropped by 0.2 or more between two dry-season images. Needs checking on the ground."><svg><use href="#i-info"/></svg></span>
+            <span class="name"><span data-i18n="vegloss">Possible vegetation loss</span><small>Sentinel-2 NDVI · same season</small></span>
+            <label class="toggle"><input type="checkbox" data-layer="vegloss" checked><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="sub"><span class="info" title="Outlines of flagged patches with their area. Click one for details."><svg><use href="#i-info"/></svg></span>
+            <span class="name">Change patch outlines<small>Click a patch for area and change</small></span>
+            <label class="toggle"><input type="checkbox" data-layer="patches" checked><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="sub"><span class="info" title="The selected pilot area."><svg><use href="#i-info"/></svg></span>
+            <span class="name"><span data-i18n="pilot">Pilot area boundary</span><small id="pilot-name-small"></small></span>
+            <label class="toggle"><input type="checkbox" data-layer="pilot" checked><span class="track"></span><span class="thumb"></span></label></div>
+        </div>
+      </div>
+      <div class="acc-item">
+        <button class="acc-row"><svg class="i"><use href="#i-image"/></svg><span class="lbl" data-i18n="imagery">Imagery</span><i class="chev"></i></button>
+        <div class="acc-body">
+          <div class="sub"><span class="info" title="Drag the white line on the map to compare the two dates."><svg><use href="#i-info"/></svg></span>
+            <span class="name"><span data-i18n="swipe">Before / after swipe</span><small id="swipe-dates">Sentinel-2 true colour</small></span>
+            <label class="toggle"><input type="checkbox" data-layer="swipe"><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="sub"><span class="info" title="Earlier Sentinel-2 image."><svg><use href="#i-info"/></svg></span>
+            <span class="name">Before image<small id="before-date"></small></span>
+            <label class="toggle"><input type="checkbox" data-layer="before"><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="sub"><span class="info" title="Later Sentinel-2 image."><svg><use href="#i-info"/></svg></span>
+            <span class="name">After image<small id="after-date"></small></span>
+            <label class="toggle"><input type="checkbox" data-layer="after"><span class="track"></span><span class="thumb"></span></label></div>
+        </div>
+      </div>
+      <div class="acc-item">
+        <button class="acc-row"><svg class="i"><use href="#i-mountain"/></svg><span class="lbl">Boundaries</span><i class="chev"></i></button>
+        <div class="acc-body">
+          <div class="sub"><span class="info" title="Nepal national border (geoBoundaries)."><svg><use href="#i-info"/></svg></span>
+            <span class="name">Nepal border</span>
+            <label class="toggle"><input type="checkbox" data-layer="nepal" checked><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="sub"><span class="info" title="District outlines (geoBoundaries ADM2)."><svg><use href="#i-info"/></svg></span>
+            <span class="name">Districts</span>
+            <label class="toggle"><input type="checkbox" data-layer="districts"><span class="track"></span><span class="thumb"></span></label></div>
+        </div>
+      </div>
+      <div class="acc-item open">
+        <button class="acc-row"><svg class="i"><use href="#i-sensor"/></svg><span class="lbl" data-i18n="local">Local sensors</span><span class="count" id="cnt-nodes"></span><i class="chev"></i></button>
+        <div class="acc-body">
+          <div class="sub"><span class="info" title="Our ESP32 + Uno demo node. It watches a tabletop forest model, so its map position is only for show."><svg><use href="#i-info"/></svg></span>
+            <span class="name">Demo sensor node<small>ESP32 MQ-2 + Uno shield</small></span>
+            <label class="toggle"><input type="checkbox" data-layer="node" checked><span class="track"></span><span class="thumb"></span></label></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-cap" data-i18n="controls">Control panel</div>
+    <p class="hint">Commands go to the Arduino Uno over USB. Only a fixed set of commands is allowed.</p>
+    <div class="btn-row">
+      <button class="btn flat" data-cmd="ALERT 1">Alert on</button>
+      <button class="btn flat" data-cmd="ALERT 0">Alert off</button>
+      <button class="btn flat" data-cmd="BUZZ 400">Beep</button>
+      <button class="btn flat" data-cmd="RGB B">LED test</button>
+    </div>
+    <div class="field">
+      <label>Sprinkler pump (supervised demo only)</label>
+      <div class="select-wrap">
+        <div class="select"><select id="pump-ms">
+          <option value="2000">2 seconds</option>
+          <option value="3000" selected>3 seconds</option>
+          <option value="5000">5 seconds</option>
+          <option value="10000">10 seconds (max)</option>
+        </select></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-pump"><span data-i18n="runPump">Run pump</span></button>
+      <button class="btn danger" data-cmd="STOP">Stop</button>
+    </div>
+    <div id="sim-controls" hidden>
+      <div class="section-cap">Demo mode</div>
+      <p class="hint">No hardware attached. Readings are simulated and marked as demo data.</p>
+      <div class="btn-row"><button class="btn" id="btn-smoke">Simulate smoke</button></div>
+    </div>
+    <div style="height:24px"></div>
+  </aside>
+
+  <!-- MAP -->
+  <section id="mapwrap">
+    <div id="map"></div>
+    <div class="legend" id="legend"><h4>Legend</h4><div id="legend-body"></div></div>
+    <div class="swipe" id="swipe"><span>⇔</span><div class="tag a" id="tag-before"></div><div class="tag b" id="tag-after"></div></div>
+    <button class="edge-tab l" id="tab-left" title="Hide layers">‹</button>
+    <button class="edge-tab r" id="tab-right" title="Hide statistics">›</button>
+    <button class="locate" id="btn-locate" title="Back to pilot area"><svg><use href="#i-target"/></svg></button>
+    <div class="map-banner" data-i18n="banner">Map layers show possible changes and heat signals. They need checking on the ground.</div>
+  </section>
+
+  <!-- RIGHT: statistics -->
+  <aside id="right">
+    <div class="panel-head">
+      <h2 class="panel-title" data-i18n="stats">Statistics</h2>
+      <div class="panel-sub" id="pilot-name">Pilot area</div>
+    </div>
+
+    <div class="card" id="card-alerts">
+      <div class="card-head"><div class="t"><div class="card-title" data-i18n="alerts">Alerts</div><div class="card-meta">Local node · camera · field reports</div></div>
+        <div class="card-acts"><button class="icon-btn" data-info="alerts"><svg><use href="#i-info"/></svg></button><button class="icon-btn" data-dl="alerts"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body">
+        <div class="status-hero" id="status-hero"><svg><use href="#i-ok"/></svg><div><b data-i18n="allClear">All clear</b><small>No open alerts</small></div></div>
+        <ul class="alert-list" id="alert-list"></ul>
+        <div class="btn-row" style="margin-top:8px"><button class="btn flat" id="btn-ack-all" data-i18n="ackAll">Acknowledge all</button></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-risk">
+      <div class="card-head"><div class="t"><div class="card-title" data-i18n="risk">Fire-weather risk</div><div class="card-meta" id="risk-meta">Open-Meteo + NASA FIRMS</div></div>
+        <div class="card-acts"><button class="icon-btn" data-info="risk"><svg><use href="#i-info"/></svg></button><button class="icon-btn" data-dl="risk"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body">
+        <div class="risk-hero"><svg class="gauge" id="gauge" viewBox="0 0 76 44"></svg><div><div class="risk-num" id="risk-score">–</div><div class="risk-lvl" id="risk-level">Loading</div></div></div>
+        <table class="kv" id="risk-table"></table>
+        <div class="chart"><div class="chart-legend"><span><i style="background:var(--color-chart-fill)"></i>Points per factor</span></div><svg id="risk-chart"></svg></div>
+        <div class="chart"><div class="chart-legend"><span><i style="background:#7FA7D6"></i>Daily rain, last 14 days (mm)</span></div><svg id="rain-chart"></svg></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-sensors">
+      <div class="card-head"><div class="t"><div class="card-title" data-i18n="sensors">Local sensor node</div><div class="card-meta" id="sensor-meta">Waiting for data</div></div>
+        <div class="card-acts"><button class="icon-btn" data-info="sensors"><svg><use href="#i-info"/></svg></button><button class="icon-btn" data-dl="sensors"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body">
+        <table class="kv" id="sensor-table"></table>
+        <div class="chart"><div class="chart-legend"><span><i style="background:var(--color-chart-fill)"></i>MQ-2 raw</span><span><i style="background:#616161;height:2px;vertical-align:3px"></i>Learned baseline</span><span><i style="background:var(--sev-critical);border-radius:50%"></i>Anomaly</span></div><svg id="gas-chart"></svg></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-camera">
+      <div class="card-head"><div class="t"><div class="card-title" data-i18n="camera">Camera</div><div class="card-meta" id="cam-meta">USB webcam on the Raspberry Pi</div></div>
+        <div class="card-acts"><button class="icon-btn" data-info="camera"><svg><use href="#i-info"/></svg></button><button class="icon-btn" id="cam-snap" title="Save snapshot"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body">
+        <div class="cam" id="cam"><div class="empty">Starting camera…</div></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-sat">
+      <div class="card-head"><div class="t"><div class="card-title" id="sat-title">Satellite change</div><div class="card-meta" id="sat-meta">Sentinel-2 L2A</div></div>
+        <div class="card-acts"><button class="icon-btn" data-info="sat"><svg><use href="#i-info"/></svg></button><button class="icon-btn" data-dl="sat"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body">
+        <table class="kv" id="sat-table"></table>
+        <div class="chart"><div class="chart-legend"><span><i style="background:var(--color-chart-fill)"></i>Analysed tree-cover pixels by change</span></div><svg id="sat-chart"></svg></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-hotspots">
+      <div class="card-head"><div class="t"><div class="card-title" data-i18n="hotspots">Satellite hotspots</div><div class="card-meta" id="hs-meta">NASA FIRMS</div></div>
+        <div class="card-acts"><button class="icon-btn" data-info="hotspots"><svg><use href="#i-info"/></svg></button><button class="icon-btn" data-dl="hotspots"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body">
+        <table class="kv" id="hs-table"></table>
+        <div class="chart"><div class="chart-legend"><span><i style="background:var(--color-chart-fill)"></i>Nepal hotspots per day</span></div><svg id="hs-chart"></svg></div>
+      </div>
+    </div>
+
+    <div class="card" id="card-system">
+      <div class="card-head"><div class="t"><div class="card-title">System health</div><div class="card-meta">Raspberry Pi gateway</div></div>
+        <div class="card-acts"><button class="icon-btn" data-dl="system"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body"><table class="kv" id="sys-table"></table></div>
+    </div>
+
+    <div class="card" id="card-log">
+      <div class="card-head"><div class="t"><div class="card-title" data-i18n="activity">Activity</div><div class="card-meta">Latest gateway events</div></div>
+        <div class="card-acts"><button class="icon-btn" data-dl="events"><svg><use href="#i-download"/></svg></button><button class="icon-btn" data-collapse><svg><use href="#i-expand"/></svg></button></div></div>
+      <div class="card-body"><ul class="log" id="log"></ul></div>
+    </div>
+    <div style="height:24px"></div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<dialog id="dlg">
+  <div class="d-head" id="dlg-title">About</div>
+  <div class="d-body" id="dlg-body"></div>
+  <div class="d-foot"><button class="btn flat" id="dlg-cancel" hidden>Cancel</button><button class="btn" id="dlg-ok">OK</button></div>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
