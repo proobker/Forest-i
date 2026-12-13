@@ -222,8 +222,8 @@ function selectScenario(id) {
   $("#scenario").value = id;
   layers.before.clearLayers();
   layers.after.clearLayers();
-  beforeImg = L.imageOverlay(`data/${id}/before.png`, boundsOf(st), { pane: "imagery" });
-  afterImg = L.imageOverlay(`data/${id}/after.png`, boundsOf(st), { pane: "imagery" });
+  beforeImg = L.imageOverlay(`data/${id}/before.jpg`, boundsOf(st), { pane: "imagery" });
+  afterImg = L.imageOverlay(`data/${id}/after.jpg`, boundsOf(st), { pane: "imagery" });
   beforeImg.addTo(layers.before);
   afterImg.addTo(layers.after);
   $("#before-date").textContent = `Sentinel-2 · ${st.before.date}`;
@@ -352,15 +352,16 @@ function distKm(a, b, c, d) {
 }
 
 // ---------- charts (tiny hand-made SVG) ----------
+const short = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1e3)}k` : +v.toFixed(v < 5 ? 1 : 0));
 function bars(sel, values, labels, { yTitle = "", colour = "var(--color-chart-fill)", h = 92 } = {}) {
   const svg = $(sel);
-  const W = svg.clientWidth || 280, L0 = 26, B = 26, T = 6;
+  const W = svg.clientWidth || 280, L0 = 34, B = 26, T = 6;
   const max = Math.max(1, ...values);
   const bw = (W - L0) / values.length;
   let out = `<line class="axis" x1="${L0}" y1="${h - B}" x2="${W}" y2="${h - B}"/>`;
   for (const f of [0, 0.5, 1]) {
     const y = h - B - (h - B - T) * f;
-    out += `<text x="${L0 - 4}" y="${y + 3}" text-anchor="end">${+(max * f).toFixed(max < 5 ? 1 : 0)}</text>`;
+    out += `<text x="${L0 - 4}" y="${y + 3}" text-anchor="end">${short(max * f)}</text>`;
     if (f) out += `<line class="grid" x1="${L0}" y1="${y}" x2="${W}" y2="${y}"/>`;
   }
   values.forEach((v, i) => {
