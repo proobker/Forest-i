@@ -45,32 +45,31 @@ So a ranger can't get a straight answer to four simple questions: **Is the risk 
 
 ```mermaid
 flowchart LR
-    subgraph Space["🛰️ From space, free and public"]
-        S2["Sentinel-2<br/>before and after images"]
-        FIRMS["NASA FIRMS<br/>VIIRS hotspots"]
+    subgraph IN["📥 What goes in"]
+        direction TB
+        S2["🛰️ Sentinel-2<br/>burn scars and forest loss"]
+        FIRMS["🔥 NASA FIRMS<br/>live hotspots"]
+        OM["🌦️ Open-Meteo<br/>weather + 3-day forecast"]
+        UNO["📟 Arduino Uno shield<br/>temperature · humidity · light · smoke"]
+        CAM["📷 USB webcam"]
     end
-    subgraph Web["🌦️ Weather"]
-        OM["Open-Meteo<br/>last 14 days + 3-day forecast"]
+    PI[("🍓 Raspberry Pi 3<br/>FastAPI + SQLite<br/>alerts and risk score")]
+    subgraph OUT["📤 What comes out"]
+        direction TB
+        DASH["🗺️ Web dashboard<br/>English and Nepali"]
+        SHIELD["🚨 LED, buzzer, pump<br/>on the shield"]
+        AI["🤖 Gemini report"]
+        WA["📱 WhatsApp<br/>field team"]
     end
-    subgraph Ground["📟 On the ground"]
-        UNO["Arduino Uno shield<br/>DHT11 · light · MQ-2 smoke<br/>buttons · LEDs · buzzer · pump"]
-        CAM["USB webcam"]
-    end
-    PI[("Raspberry Pi 3<br/>FastAPI + SQLite")]
-    DASH["🗺️ Web dashboard<br/>English and Nepali"]
-    AI["🤖 Gemini<br/>free AI"]
-    WA["📱 WhatsApp<br/>field team"]
-
-    S2 -->|"NDVI and dNBR change"| DASH
+    S2 --> PI
     FIRMS --> PI
     OM --> PI
-    UNO -->|"USB serial, every 2 s"| PI
+    UNO -->|"every 2 s"| PI
     CAM --> PI
     PI --> DASH
-    PI -->|"facts"| AI
-    AI -->|"situation report"| WA
-    DASH -->|"commands"| PI
-    PI -->|"ALERT, BUZZ, PUMP"| UNO
+    PI --> SHIELD
+    PI --> AI
+    AI --> WA
 ```
 
 | | What forest-i does | In one line |
