@@ -26,9 +26,9 @@
 
 ## 🔥 The problem
 
-Every spring, from February to May, Nepal's forests catch fire. The Chure hills and the Terai get it worst: dry air, a carpet of fallen leaves, and fires that mostly start from people. **2021 was a record season**, and the smoke sat over the Kathmandu valley for weeks.
+Every spring, from February to May, Nepal's forests catch fire. The Chure hills and the Terai get it worst: dry air, a carpet of fallen leaves, and fires that mostly start from people. **2021 was a record season**, and its smoke filled the Kathmandu valley.
 
-The frustrating part? The data to see it coming already exists. It's just scattered across five tabs and three agencies:
+The frustrating part? The data to see it coming already exists. It's just scattered:
 
 | What already exists | Why it doesn't solve the problem on its own |
 |---|---|
@@ -45,30 +45,32 @@ So a ranger can't get a straight answer to four simple questions: **Is the risk 
 
 ```mermaid
 flowchart LR
-    subgraph Space["🛰️ From space (free, public)"]
-        S2[Sentinel-2<br/>before / after images]
-        FIRMS[NASA FIRMS<br/>VIIRS hotspots]
+    subgraph Space["🛰️ From space, free and public"]
+        S2["Sentinel-2<br/>before and after images"]
+        FIRMS["NASA FIRMS<br/>VIIRS hotspots"]
     end
     subgraph Web["🌦️ Weather"]
-        OM[Open-Meteo<br/>last 14 days + 3-day forecast]
+        OM["Open-Meteo<br/>last 14 days + 3-day forecast"]
     end
     subgraph Ground["📟 On the ground"]
-        UNO[Arduino Uno shield<br/>DHT11 · light · MQ-2 smoke<br/>buttons · LEDs · buzzer · pump]
-        CAM[USB webcam]
+        UNO["Arduino Uno shield<br/>DHT11 · light · MQ-2 smoke<br/>buttons · LEDs · buzzer · pump"]
+        CAM["USB webcam"]
     end
-    PI[(Raspberry Pi 3<br/>FastAPI + SQLite)]
-    DASH[🗺️ Web dashboard<br/>English / नेपाली]
-    AI[🤖 Gemini<br/>free AI]
-    WA[📱 WhatsApp<br/>field team]
+    PI[("Raspberry Pi 3<br/>FastAPI + SQLite")]
+    DASH["🗺️ Web dashboard<br/>English and Nepali"]
+    AI["🤖 Gemini<br/>free AI"]
+    WA["📱 WhatsApp<br/>field team"]
 
-    S2 -->|NDVI / dNBR change| DASH
+    S2 -->|"NDVI and dNBR change"| DASH
     FIRMS --> PI
     OM --> PI
-    UNO -->|USB serial, every 2 s| PI
+    UNO -->|"USB serial, every 2 s"| PI
     CAM --> PI
     PI --> DASH
-    PI -->|facts| AI -->|situation report| WA
-    DASH -->|commands| PI -->|ALERT / BUZZ / PUMP| UNO
+    PI -->|"facts"| AI
+    AI -->|"situation report"| WA
+    DASH -->|"commands"| PI
+    PI -->|"ALERT, BUZZ, PUMP"| UNO
 ```
 
 | | What forest-i does | In one line |
@@ -248,7 +250,7 @@ xychart-beta
 
 ```mermaid
 pie showData
-    title Hotspots by satellite (last 7 days)
+    title Hotspots by satellite, last 7 days
     "NOAA-21" : 131
     "NOAA-20" : 85
 ```
@@ -257,7 +259,7 @@ pie showData
 
 ```mermaid
 pie showData
-    title Pilot forest, spring 2021 (hectares)
+    title Pilot forest in spring 2021, hectares
     "Candidate burn scar" : 1347
     "No burn signal" : 34841
 ```
@@ -289,17 +291,17 @@ pie showData
 
 ```mermaid
 timeline
-    title forest-i build day (13 Dec 2026, Nepal time)
-    11:48 : Plan, storage, explainable risk engine
-    11:59 : FastAPI gateway, Uno + ESP32 firmware
-    12:16 : GIS dashboard with swipe compare
-    12:24 : Smoke test tracking, Nepali share message, API tests
-    12:32 : Nepal border filter, Sentinel-2 analysis + results
-    13:08 : MQ-2 on the Uno, Raspberry Pi deploy script
-    13:45 : Hotspot time slider, shield sensor fixes
-    14:00 : 3-day forecast + AI report to WhatsApp
-    14:19 : Demo mode removed, real data only
-    14:35 : Bug fixes found by testing on real hardware
+    title forest-i build day, 13 Dec 2026, Nepal time
+    11.48 : Plan, storage, explainable risk engine
+    11.59 : FastAPI gateway, Uno + ESP32 firmware
+    12.16 : GIS dashboard with swipe compare
+    12.24 : Smoke test tracking, Nepali share message, API tests
+    12.32 : Nepal border filter, Sentinel-2 analysis + results
+    13.08 : MQ-2 on the Uno, Raspberry Pi deploy script
+    13.45 : Hotspot time slider, shield sensor fixes
+    14.00 : 3-day forecast + AI report to WhatsApp
+    14.19 : Demo mode removed, real data only
+    14.35 : Bug fixes found by testing on real hardware
 ```
 
 ## ⚙️ How it works
