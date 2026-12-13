@@ -11,6 +11,9 @@ RUN pip install --no-cache-dir -r requirements.txt opencv-python-headless
 COPY backend/ backend/
 COPY frontend/ frontend/
 
+# Ollama runs on the host, not in this image (forest-i.env can point FI_AI_URL somewhere else)
+ENV FI_AI_URL=http://host.docker.internal:11434/v1/chat/completions
+
 # readings, alerts and the hotspot cache live here, mount it to keep them
 VOLUME /app/data
 EXPOSE 8000

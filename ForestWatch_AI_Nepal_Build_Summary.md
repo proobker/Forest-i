@@ -1,4 +1,4 @@
-> **Note:** this is the original plan, written before the build. The finished project differs: there is **no pump and no ESP32**. The hardware is a Raspberry Pi 3, an Arduino Uno with a 9-in-1 shield, an MQ-2 smoke sensor and a USB webcam. The [README](README.md) describes what was actually built.
+> **Note:** this is the original plan, written before the build. The finished project differs: there is **no pump and no ESP32**. The hardware is a Raspberry Pi 3, an Arduino Uno with a 9-in-1 shield, an MQ-2 smoke sensor and a USB webcam. The [README](README.md) describes what was actually built. The "AI" part is now a local model (Ollama) that decides fire or not from the sensors and camera, and writes a short summary sent to Telegram every hour; see [docs/LOCAL_AI.md](docs/LOCAL_AI.md).
 
 # ForestWatch AI Nepal
 ## Project Overview and Build Summary

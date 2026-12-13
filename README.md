@@ -14,8 +14,8 @@
 ![Arduino](https://img.shields.io/badge/Arduino%20Uno-sensors-00878F?logo=arduino&logoColor=white)
 ![Sentinel-2](https://img.shields.io/badge/Sentinel--2-satellite-0B3D91)
 ![NASA FIRMS](https://img.shields.io/badge/NASA%20FIRMS-hotspots-E03C31?logo=nasa&logoColor=white)
-![Gemini](https://img.shields.io/badge/Gemini-free%20AI%20reports-8E75B2?logo=googlegemini&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-17%2F17%20passing-brightgreen)
+![Ollama](https://img.shields.io/badge/Ollama-local%20AI%20fire%20check-000000?logo=ollama&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-24%2F24%20passing-brightgreen)
 ![Data](https://img.shields.io/badge/demo%20data-none%2C%20all%20real-success)
 
 <img src="docs/stats.svg" alt="forest-i in numbers" width="100%">
@@ -43,7 +43,9 @@ So a ranger can't get a straight answer to four simple questions: **Is the risk 
 
 ## 💡 Our solution
 
-**forest-i answers all four on one screen**, shows its working for every number, and sends a plain-language report to the team's WhatsApp.
+**forest-i answers all four on one screen**, shows its working for every number, asks a **local AI** whether the live data looks like a fire, and sends a short summary to the team's Telegram **every hour** (WhatsApp with one tap).
+
+> 📌 **In short:** sensors + camera → local AI says *fire / not fire* → alert on the shield and Telegram. Satellite and weather data → risk score → Telegram summary every hour. Full AI guide: **[docs/LOCAL_AI.md](docs/LOCAL_AI.md)**.
 
 ```mermaid
 flowchart LR
@@ -60,8 +62,8 @@ flowchart LR
         direction TB
         DASH["🗺️ Web dashboard<br/>English and Nepali"]
         SHIELD["🚨 LED and buzzer<br/>on the shield"]
-        AI["🤖 Gemini report"]
-        WA["📱 WhatsApp<br/>field team"]
+        AI["🧠 Local AI (Ollama)<br/>fire or not? + summary"]
+        WA["📱 Telegram + WhatsApp<br/>field team"]
     end
     S2 --> PI
     FIRMS --> PI
@@ -82,7 +84,8 @@ flowchart LR
 | 🔮 | **Looks 3 days ahead** | The same score, run on the weather forecast |
 | 📟 | **Listens on the ground** | Temperature, humidity, light and smoke every 2 s, plus a webcam |
 | 🚨 | **Makes noise when it matters** | Red LED and buzzer on the shield, alert on the dashboard |
-| 🤖 | **Writes the report for you** | A free AI turns the numbers into a WhatsApp message with actions and a Nepali summary |
+| 🧠 | **Asks AI: fire or not?** | A local AI model reads the sensors and the camera photo and decides before an alert goes out |
+| 🤖 | **Writes the report for you** | The AI turns the numbers into a short summary with actions, sent to Telegram every hour |
 | 🙋 | **Lets people talk back** | One button says "fire seen here", another says "got it" |
 | 🇳🇵 | **Speaks Nepali** | One click switches the labels |
 | 📏 | **Grades itself** | Smoke tests record alert delay, misses and false alarms |
@@ -133,7 +136,7 @@ Everything below is the live system: real NASA data, real Sentinel-2 results, re
 | 216 hotspots, 75 districts, the pilot forest (yellow box) and our sensor node (blue dot) | Sentinel-2 dNBR ≥ 0.27 after removing spring leaf fall. Click a patch for its size |
 | **📊 Risk + AI report** | **📟 Live sensor node** |
 | <img src="docs/screenshots/risk-report.png" alt="Risk and AI report"> | <img src="docs/screenshots/sensors.png" alt="Sensor node"> |
-| Every point of the score explained, next to a Gemini-written report ready for WhatsApp | Uno shield readings every 2 s while the MQ-2 learns its clean-air baseline |
+| Every point of the score explained, next to an AI-written report ready for WhatsApp | Uno shield readings every 2 s while the MQ-2 learns its clean-air baseline |
 
 </details>
 
@@ -217,12 +220,12 @@ Every card has ⓘ (explain), ⬇ (download its data as JSON) and ⤢ (collapse)
 |---|---|---|
 | 🚨 **Alerts** | Every alert with time, source and severity. **Ack** one, **Acknowledge all** (same as SW1), or **Share** a ready-made English + Nepali message with a map link | 2 s |
 | 🔥 **Fire-weather risk** | Score, level, each factor with its points and reason, and 14 days of rain | On load |
-| 🤖 **AI situation report** | **Write report** → risk now, 4-day outlook, hotspots, alerts, sensor issues, actions, Nepali summary. **Send on WhatsApp** opens it ready for the team | On click |
+| 🤖 **AI situation report** | **Write report** → a short summary: status, fire or not, 4-day outlook, hotspots, alerts, actions. **Send on WhatsApp** opens it ready for the team. Also sent to Telegram every hour if set up | On click / 1 h |
 | 📟 **Local sensor node** | Temperature, humidity, light, smoke (raw + volts), learned baseline, 10-minute chart. Says "warming up" for 4 min and "CHECK A3 WIRE" if the sensor is loose or unplugged | 2 s |
 | 📷 **Camera** | Live webcam and how much of the frame looks like flame | Live |
 | 🛰️ **Satellite change** | Dates, cloud %, area analysed, area flagged, patches, seasonal offset | On change |
 | 🔥 **Satellite hotspots** | Nepal total, how many the slider shows, how many within 30 km, newest, 7-day chart | 60 s |
-| 🩺 **System health** | Uptime, Uno link, camera, delivery % per device, smoke test results | 2 s |
+| 🩺 **System health** | Uptime, Uno link, camera, **AI fire check** (last answer and why), auto Telegram on/off, delivery % per device, smoke test results | 2 s |
 | 📜 **Activity** | The full diary: commands, button presses, refreshes, reconnects | 2 s |
 
 </details>
@@ -282,17 +285,17 @@ xychart-beta
     bar [12, 15, 6, 21]
 ```
 
-**🧱 Where the code lives.** About 3,150 lines, all written for this project.
+**🧱 Where the code lives.** About 3,650 lines, all written for this project.
 
 ```mermaid
 pie showData
     title Lines of code by part
-    "Dashboard (HTML/CSS/JS)" : 1453
-    "Backend (Python)" : 1016
+    "Dashboard (HTML/CSS/JS)" : 1461
+    "Backend (Python)" : 1299
     "Satellite analysis" : 288
     "Firmware (Arduino)" : 138
-    "Tests" : 168
-    "Deploy" : 84
+    "Tests" : 259
+    "Deploy" : 209
 ```
 
 **⏱️ How we built it.** One day, one feature per commit.
@@ -312,6 +315,7 @@ timeline
     14.35 : Bug fixes found by testing on real hardware
     15.14 : Trimmed to the hardware we really have
     16.03 : Dashboard polish
+    17.18 : Local AI fire check, Telegram every hour
 ```
 
 ## ⚙️ How it works
@@ -329,7 +333,9 @@ sequenceDiagram
     MQ2->>Uno: voltage rises
     Uno->>Pi: {"gas": 410, "gas_ok": 1} every 2 s
     Pi->>Pi: z ≥ 4 and ≥ 25% above baseline?
-    Pi->>UI: 🚨 gas alert (high)
+    Pi->>Pi: 🧠 local AI: readings + photo, fire or not?
+    Pi->>UI: 🚨 gas alert (high) with the AI's reason
+    Pi->>Team: 📱 Telegram alert
     Pi->>Uno: ALERT 1
     Uno->>Team: red LED + buzzer
     Team->>UI: check camera, Write report
@@ -341,6 +347,8 @@ sequenceDiagram
 
 ### 🚨 Alert rules
 
+The rules below spot something odd. For 💨 smoke, 🌡️ heat and 📷 camera, the **local AI then decides** if it is really fire related; only "fire" becomes an alert. With the AI off or down, every rule hit is an alert straight away. The rest always alert. ([How the AI decides](docs/LOCAL_AI.md#how-the-fire-check-decides))
+
 | Alert | When it fires |
 |---|---|
 | 💨 **Smoke** | The Pi learns what "normal" looks like for the MQ-2. A reading with z ≥ 4 **and** at least 25 % above normal is flagged. 4 min warm-up after every Uno start. "Normal" is frozen during a spike so smoke can't teach itself to be normal |
@@ -349,6 +357,9 @@ sequenceDiagram
 | 📷 **Camera** | More than 4 % of the frame is flame-coloured |
 | 📴 **Offline** | No data from a device for 60 s |
 | 🙋 **Field report** | Someone pressed SW2 |
+| 🧠 **AI fire** | The AI's own check (every 2 min) sees fire with no rule hit. Critical from 80 % confidence |
+
+High and critical alerts also go straight to the team's Telegram when it is set up.
 
 ### 📊 Fire-weather risk (0–100), fully explained
 
@@ -361,7 +372,7 @@ sequenceDiagram
 
 🟢 **Low** < 25 ≤ 🟡 **Moderate** < 50 ≤ 🟠 **High** < 75 ≤ 🔴 **Very high**
 
-The 3-day outlook runs the same rules on the Open-Meteo daily forecast. **The AI only writes the numbers up; it never makes them up.**
+The 3-day outlook runs the same rules on the Open-Meteo daily forecast. **The risk score stays plain maths on purpose**, so every point can be checked. The AI writes it up but never makes the numbers.
 
 ### 🛰️ Satellite results
 
@@ -401,24 +412,26 @@ Everything the system does, file by file. No framework magic, no build step: Pyt
 | File | Lines | What it does |
 |---|--:|---|
 | `firmware/uno_control_panel/uno_control_panel.ino` | 138 | Reads the DHT11, light sensor and MQ-2 (average of 16 reads), sends one JSON line every 2 s, debounces SW1/SW2, drives LEDs and buzzer from Pi commands, flags a loose MQ-2 wire (`gas_ok`) |
-| `backend/serial_bridge.py` | 93 | Finds the Uno by USB chip ID, reads its JSON lines, reconnects if unplugged, and only lets through commands that match the whitelist |
-| `backend/main.py` | 317 | The FastAPI server: turns readings into alerts, keeps the shield LED/buzzer in step with open alerts, watchdog for offline devices, all API routes, serves the dashboard |
+| `backend/serial_bridge.py` | 102 | Finds the Uno by USB chip ID, reads its JSON lines, reconnects if unplugged, and only lets through commands that match the whitelist |
+| `backend/main.py` | 461 | The FastAPI server: turns readings into rule hits, asks the AI fire check, raises alerts, keeps the shield LED/buzzer in step, watchdog for offline devices, Telegram every hour, all API routes, serves the dashboard |
+| `backend/ai.py` | 65 | Talks to the local AI (Ollama, OpenAI-style API): fire-or-not check with the camera photo, and plain chat for the report |
 | `backend/risk.py` | 115 | Smoke detector (learned baseline + z-score), Angström index, fire-weather score with reasons, dry-day count, distance, smoke-test scoring |
 | `backend/public_data.py` | 152 | Downloads NASA FIRMS (3 satellites) and Open-Meteo, clips hotspots to Nepal's border, caches for 30 min, keeps the last good data if a feed fails |
-| `backend/report.py` | 113 | Gathers the facts, scores the next 3 days, asks the AI to write them up, falls back to a plain rules report, builds the WhatsApp link |
-| `backend/camera.py` | 68 | One thread grabs webcam frames for every viewer and measures how much of the frame is flame-coloured |
+| `backend/report.py` | 146 | Gathers the facts, scores the next 3 days, asks the AI for a short summary, falls back to a plain summary, builds the WhatsApp link and sends through the Telegram bot |
+| `backend/camera.py` | 83 | One thread grabs webcam frames for every viewer and measures how much of the frame is flame-coloured |
 | `backend/db.py` | 125 | SQLite storage for readings, alerts and the activity log |
-| `backend/config.py` | 33 | Every setting, read from environment variables |
-| `frontend/index.html` · `app.js` · `style.css` | 1,453 | The dashboard: Leaflet map, layers, time slider, swipe, cards, charts, Nepali labels, help dialogs |
+| `backend/config.py` | 51 | Every setting, read from `forest-i.env` and environment variables |
+| `frontend/index.html` · `app.js` · `style.css` | 1,461 | The dashboard: Leaflet map, layers, time slider, swipe, cards, charts, Nepali labels, help dialogs |
 | `analysis/satellite_change.py` | 288 | Laptop script: picks clear Sentinel-2 scenes, computes NDVI / dNBR change, writes the PNG overlays and patch GeoJSON the dashboard shows |
-| `deploy/pi_setup.sh` · `forest-i.service` | 84 | One-command Pi install and the systemd service that starts forest-i on boot |
-| `tests/` | 168 | 17 pytest tests |
+| `deploy/pi_setup.sh` · `forest-i.service` | 117 | One-command Pi install and the systemd service that starts forest-i on boot, or the relay with `RELAY_TO` |
+| `deploy/pi_relay.py` | 92 | Runs on the Pi when the server is on a laptop: forwards Uno lines and webcam frames, passes commands back to the Uno |
+| `tests/` | 259 | 24 pytest tests |
 
 ### 🔄 One reading, start to finish
 
 1. The Uno reads its sensors and prints `{"dev":"UNO_PANEL","t":24.5,"h":49,"ldr":761,"gas":70,"gas_ok":1}` over USB.
 2. `serial_bridge.py` parses the line. Anything that isn't valid JSON is ignored.
-3. `main.py` maps it to named fields, updates that device's smoke baseline and checks the alert rules.
+3. `main.py` maps it to named fields, updates that device's smoke baseline and checks the alert rules. A smoke or heat hit is passed to the local AI, which says fire or not fire.
 4. The reading goes into SQLite. Any new alert also lands in the alerts table and the activity log.
 5. If there is an open alert, the Pi sends `ALERT 1` and the shield goes red and beeps. When the last alert is acknowledged, it sends `ALERT 0`.
 6. The dashboard polls the API every 2 s and redraws the cards, the chart and the node marker.
@@ -450,13 +463,22 @@ One SQLite file at `data/forest_i.db` (git-ignored), three tables:
 - **Input validation.** Readings posted to `/api/sensor` are checked for type and range by Pydantic.
 - **No secrets in git.** API keys, phone numbers and the node's real location live in `forest-i.env` on the Pi, which is git-ignored.
 - **The AI can't invent numbers.** It only gets facts our own code computed, it's told to use nothing else, and the report always says who wrote it ("AI (model)" or "rules").
+- **The AI can't silence safety.** If it is down, every rule hit is an alert. It never sees low humidity, offline, wiring or SW2 alerts, so those always go out. Its answers are shown as plain text, never as HTML.
 
-### 🤖 How the AI report is made
+### 🧠 How the local AI is used
 
-1. `report.gather()` collects risk now, the score for each of the next 3 days (our rules, run on the Open-Meteo forecast), hotspots near the pilot area and in all Nepal, open alerts and sensor problems.
-2. Those facts go to a free, OpenAI-style chat API (Gemini on our Pi, Pollinations if no key is set) with a short brief: plain text, under 900 characters, forecast lines, actions for the field team, one Nepali summary line.
-3. If the AI is slow, down or returns nothing, `plain_report()` writes the same facts as a rules-based report, so the button always gives you something to send.
-4. The dashboard shows the text and a **Send on WhatsApp** button (a `wa.me` link with the text filled in). Nothing is sent until a person presses send.
+Full guide with setup and settings: **[docs/LOCAL_AI.md](docs/LOCAL_AI.md)**.
+
+**Fire or not?**
+1. A rule fires (smoke spike, heat, flame colour), or 2 minutes pass.
+2. `main.ai_decide()` sends the latest readings, the flame-colour %, the rule hits and the camera photo to the local model (Ollama, `gemma3:4b` by default).
+3. It answers `fire`, `confidence` and a one-line `reason`. Fire → alert with the reason. Not fire → logged in Activity, no alert. No answer → the rules alert.
+
+**The summary report**
+1. `report.gather()` collects risk now, the next 3 days (our rules on the Open-Meteo forecast), hotspots, open alerts, sensor problems and the last AI fire check.
+2. The AI writes a summary a ranger reads in 10 seconds: a status emoji, fire or not, the outlook in one line, at most 2 actions, under 600 characters.
+3. If the AI is slow or down, `plain_report()` writes the same facts as a short plain summary.
+4. The dashboard shows it with a **Send on WhatsApp** button. With a Telegram bot set up it is also **sent on its own every hour**, and high or critical alerts are sent the moment they happen.
 
 ## 🏆 Scorecard
 
@@ -470,11 +492,11 @@ How forest-i measures up, part by part. ✅ = done and working on real hardware.
 | 📊 **Explainable risk** | ✅ | Every point shown with its reason. 3-day outlook from the forecast |
 | 📟 **Working hardware** | ✅ | Pi 3 + Uno shield + MQ-2 + webcam, running as a service that starts on boot |
 | 🚨 **Alerts that loop back** | ✅ | Dashboard → shield LED/buzzer → SW1 acknowledge → dashboard |
-| 🤖 **AI that helps, not hallucinates** | ✅ | Gemini writes reports from our computed facts only; falls back to a plain report if the AI is down |
-| 📱 **Reaches people** | ✅ | One-tap WhatsApp report, bilingual share message, SW2 field report |
+| 🤖 **AI that helps, not hallucinates** | ✅ | Local AI (Ollama) decides fire or not from readings + photo and writes the summary from our computed facts; the rules take over if it is down |
+| 📱 **Reaches people** | ✅ | Telegram summary every hour, instant Telegram for high alerts, one-tap WhatsApp report, bilingual share message, SW2 field report |
 | 🇳🇵 **Local language** | ✅ | Full Nepali label switch |
 | 🛡️ **Safety** | ✅ | Command whitelist, input validation, no secrets in the repo |
-| 🧪 **Tested** | ✅ | 17 automated tests; bugs found on real hardware were fixed and covered by tests |
+| 🧪 **Tested** | ✅ | 24 automated tests; bugs found on real hardware were fixed and covered by tests |
 | 🎨 **Design** | ✅ | GIS layout with layers panel, legend, swipe compare, time slider and statistics cards |
 | 📖 **Documentation** | ✅ | This README, in-app ⓘ help on every card, setup script, API table |
 | 📏 **Measured accuracy** | 🟡 | Smoke-test harness records delay, misses and false alarms. No labelled field dataset yet, so **no accuracy % claimed** |
@@ -494,6 +516,10 @@ uvicorn main:app --port 8000
 
 Open http://localhost:8000. Hotspots, weather and satellite results are live straight away. The sensor card waits for an Uno to be plugged in.
 
+On Windows, after the first install, just **double-click `start-forest-i.bat`**: it starts Ollama if needed, the server, and opens the dashboard. Close its window to stop.
+
+For the AI fire check and summaries, install [Ollama](https://ollama.com) and run `ollama pull gemma3:4b`. Without it everything still works on the rules. See [docs/LOCAL_AI.md](docs/LOCAL_AI.md).
+
 </details>
 
 <details>
@@ -504,7 +530,7 @@ docker compose up --build                                                       
 docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d --build        # Pi with the Uno + webcam
 ```
 
-Open http://localhost:8000. Settings go in `forest-i.env` next to the compose file (optional, never committed). Readings and alerts are kept in `./data`. `docker-compose.pi.yml` passes `/dev/ttyACM0` (Uno) and `/dev/video0` (webcam) into the container. Change them if `ls /dev/ttyACM* /dev/video*` shows other names.
+Open http://localhost:8000. Settings go in `forest-i.env` next to the compose file (optional, never committed). Readings and alerts are kept in `./data`. `docker-compose.pi.yml` passes `/dev/ttyACM0` (Uno) and `/dev/video0` (webcam) into the container. Change them if `ls /dev/ttyACM* /dev/video*` shows other names. The container talks to Ollama on the host through `host.docker.internal`.
 
 </details>
 
@@ -521,6 +547,8 @@ FLASH_UNO=1 bash deploy/pi_setup.sh   # leave out FLASH_UNO=1 to keep the Uno's 
 
 The script installs everything, adds the user to the `dialout` and `video` groups, can flash the Uno, and starts the `forest-i` service on every boot. Then open `http://<pi-address>:8000` from any phone or laptop on the same network.
 
+A Pi 3 is too small for an AI model. Run Ollama on a laptop on the same Wi-Fi and set `FI_AI_URL` in `forest-i.env` ([how](docs/LOCAL_AI.md#2-point-forest-i-at-it)).
+
 ```bash
 sudo systemctl status forest-i      # is it running?
 journalctl -u forest-i -f           # live log
@@ -529,19 +557,46 @@ sudo systemctl restart forest-i     # after changing forest-i.env
 
 </details>
 
+<details open>
+<summary><b>📡 Pi sends to the laptop (Uno and webcam on the Pi, server + AI on the laptop)</b></summary>
+
+A Pi 3 can't run the AI, so the laptop runs the server and the Pi only forwards what it reads.
+
+```mermaid
+flowchart LR
+    UNO["🔌 Uno"] -->|USB| PI["🍓 Pi<br/>pi_relay.py"]
+    CAM["📷 Webcam"] -->|USB| PI
+    PI -->|"Wi-Fi: readings every 2 s,<br/>2 photos a second"| LAP["💻 Laptop<br/>server + Ollama"]
+    LAP -->|"ALERT / BUZZ in the reply"| PI
+    LAP --> TG["📱 Telegram"]
+```
+
+1. On the laptop: double-click `start-forest-i.bat` (or run `uvicorn main:app --host 0.0.0.0 --port 8000` in `backend/`) and set `FI_CAMERA=-1` in its `forest-i.env`, so the laptop's own camera stays off.
+2. On the Pi, in the project folder: `RELAY_TO=http://<laptop-ip>:8000 bash deploy/pi_setup.sh`. This turns off the Pi's own server and starts `forest-i-relay` on every boot.
+3. The website on the laptop shows **Uno serial link: connected (via Pi relay …)** and the Pi's camera.
+
+Check it on the Pi with `journalctl -u forest-i-relay -f`. If the laptop's address changes, update `FI_SERVER` in the Pi's `forest-i.env` and run `sudo systemctl restart forest-i-relay`.
+
+</details>
+
 <details>
-<summary><b>⚙️ Settings (<code>forest-i.env</code> on the Pi, never committed)</b></summary>
+<summary><b>⚙️ Settings (<code>forest-i.env</code> in the project folder, never committed)</b></summary>
+
+The server reads `forest-i.env` itself on start, on a laptop too. Real environment variables win over the file.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `FI_SERIAL_PORT` | `auto` | Uno port, e.g. `/dev/ttyACM0`. `none` turns it off |
 | `FI_CAMERA` | `0` | Webcam index. `-1` turns it off |
 | `FI_NODE_LAT` / `FI_NODE_LON` | pilot centre | Where the sensor node really is |
-| `FI_AI_URL` | Pollinations (free, no key) | Any OpenAI-style chat API. Gemini: `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` |
-| `FI_AI_MODEL` | `openai` | e.g. `gemini-flash-latest` |
-| `FI_AI_KEY` | empty | API key if needed (free Gemini keys at aistudio.google.com) |
-| `FI_AI_EFFORT` | empty | `low` makes Gemini answer in about 25 s instead of thinking for minutes |
+| `FI_AI_URL` | local Ollama | Any OpenAI-style chat API. Empty turns the AI off. Pi: `http://<laptop-ip>:11434/v1/chat/completions` |
+| `FI_AI_MODEL` | `gemma3:4b` | Ollama model, or e.g. `gemini-flash-latest` for cloud |
+| `FI_AI_VISION` | `1` | Send the camera photo to the AI. `0` for text-only models |
+| `FI_AI_CHECK_S` | `120` | Seconds between AI fire checks |
+| `FI_AI_KEY` / `FI_AI_EFFORT` | empty | Only for cloud APIs (`low` makes Gemini answer faster) |
 | `FI_WHATSAPP_TO` | empty | Number for reports, e.g. `9779812345678` |
+| `FI_TELEGRAM_TOKEN` / `FI_TELEGRAM_CHAT_ID` | empty | Free Telegram bot for messages sent on their own ([how](docs/LOCAL_AI.md#3-automatic-telegram-messages-every-hour)) |
+| `FI_REPORT_EVERY_MIN` | `60` | Minutes between automatic Telegram reports. `0` stops them |
 | `FI_FIRMS_MAP_KEY` | empty | Free FIRMS key, only for hotspot dates older than 7 days |
 | `FI_TEMP_HIGH` / `FI_HUMIDITY_LOW` | `45` / `20` | Alert limits |
 | `FI_GAS_WARMUP_S` | `240` | MQ-2 warm-up time (seconds) |
@@ -554,7 +609,7 @@ sudo systemctl restart forest-i     # after changing forest-i.env
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/status` | Uptime, Uno link, camera, delivery %, pilot and node location |
+| GET | `/api/status` | Uptime, Uno link, camera, last AI fire check, auto Telegram on/off, delivery %, pilot and node location |
 | GET | `/api/sensors` | Latest reading per device |
 | GET | `/api/history?device_id=…&minutes=15` | Reading history |
 | POST | `/api/sensor` | A device posts a reading (validated) |
@@ -564,8 +619,9 @@ sudo systemctl restart forest-i     # after changing forest-i.env
 | POST / GET | `/api/trial`, `/api/trial/report` | Smoke test start/stop and results |
 | GET | `/api/hotspots` | NASA FIRMS hotspots in Nepal |
 | GET | `/api/risk` | Fire-weather score with factors |
-| POST | `/api/report` | AI situation report + WhatsApp link |
+| POST | `/api/report` | AI summary report + WhatsApp link |
 | GET | `/api/camera.jpg`, `/api/camera.mjpg` | Webcam still / stream |
+| POST | `/api/relay/uno`, `/api/relay/camera` | The Pi relay posts one Uno line (answer: commands for the Uno) or one JPEG frame |
 
 </details>
 
@@ -576,7 +632,7 @@ sudo systemctl restart forest-i     # after changing forest-i.env
 python -m pytest -q tests
 ```
 
-17 tests: smoke baseline, Angström index, risk score, dry days, distance, smoke-test scoring, Nepal border filter, keeping hotspots when a feed fails, and the API (input checks, smoke alert + acknowledge, command whitelist, trial report, loose or unplugged MQ-2, hot and dry alerts, 3-day forecast and WhatsApp link).
+24 tests: smoke baseline, Angström index, risk score, dry days, distance, smoke-test scoring, Nepal border filter, keeping hotspots when a feed fails, the API (input checks, smoke alert + acknowledge, command whitelist, trial report, loose or unplugged MQ-2, hot and dry alerts, 3-day forecast, short summary, WhatsApp link, Telegram plain-text fallback, Pi relay in and out, bad relay input) and the AI fire check (confirms, says not fire, is down, finds fire on its own). The tests use a stand-in AI, so no Ollama is needed.
 
 </details>
 
@@ -638,7 +694,10 @@ The Uno needs the Adafruit "DHT sensor library".
 | Buttons do odd things after a restart | A button was held while the Uno started | Restart the Uno without touching SW1/SW2 |
 | **No camera on the gateway** | Webcam not found or not in the `video` group | Replug it (use a powered hub on a Pi 3), check `FI_CAMERA`, or use **this device's camera** in the card |
 | Hotspots card says **still loading** | First FIRMS download after start | Give it a minute. Data refreshes every 30 min |
-| Report says **written by rules** | The AI was slow or unreachable | The report is still correct, just less chatty. Check `FI_AI_URL` / `FI_AI_KEY` and the Pi's internet |
+| Report says **written by rules** | The AI was slow or unreachable | The report is still correct, just less chatty. Is Ollama running? Check `FI_AI_URL` |
+| **AI fire check: rules (AI unavailable)** | Ollama not running or not reachable | `ollama list` on the laptop, `OLLAMA_HOST=0.0.0.0` for the Pi. See [docs/LOCAL_AI.md](docs/LOCAL_AI.md#troubleshooting) |
+| **Uno serial link: not connected** with the Uno on the Pi | The relay can't reach the laptop | On the Pi: `journalctl -u forest-i-relay -f`. Check `FI_SERVER` is the laptop's address and the laptop server runs with `--host 0.0.0.0` |
+| **Auto Telegram report: off** | Bot token or chat id missing | Set `FI_TELEGRAM_TOKEN` and `FI_TELEGRAM_CHAT_ID`, restart |
 | Risk card shows an error | Open-Meteo unreachable | Check the Pi's internet. The card retries every 5 min |
 | Anything else | | `journalctl -u forest-i -f` shows the live log, and the **Activity** card shows what the server did |
 
@@ -646,13 +705,14 @@ The Uno needs the Adafruit "DHT sensor library".
 
 ```
 forest-i/
-├── backend/     FastAPI server: sensors, alerts, Uno link, camera, FIRMS, weather, AI report
+├── backend/     FastAPI server: sensors, alerts, Uno link, camera, FIRMS, weather, local AI, Telegram
 ├── frontend/    Dashboard (plain HTML/CSS/JS + Leaflet, no build step); satellite results in data/
 ├── analysis/    Sentinel-2 NDVI / dNBR change script
 ├── firmware/    Uno control panel sketch
 ├── deploy/      Pi setup script and systemd service
 ├── tests/       pytest tests
-└── docs/        Banner, stats, screenshots, GIFs, hardware photo
+├── start-forest-i.bat  Windows: start Ollama, the server and the dashboard
+└── docs/        LOCAL_AI.md guide, banner, stats, screenshots, GIFs, hardware photo
 ```
 
 ## 🎤 The 5-minute pitch
@@ -661,7 +721,7 @@ forest-i/
 2. 🔍 **Open pilot area**, pick **Burn indicator, spring 2021**, switch on **Before / after swipe** and drag. Click an orange patch.
 3. 📊 Show the **risk card**: every point has a reason.
 4. 📟 Show the live **sensor card** and **camera**.
-5. 💨 **Start test**, bring a smouldering incense stick to the MQ-2. The dashboard alerts, the shield goes red and beeps.
+5. 💨 **Start test**, bring a smouldering incense stick to the MQ-2. The AI checks the readings and photo, the dashboard alerts with its reason, the shield goes red and beeps, and the phone gets a Telegram message.
 6. ✅ Check the camera, press **SW1**, then **End test**.
 7. 🤖 **Write report** → **Send on WhatsApp**.
 8. 🩺 Open **System health**: alert delay, misses, false alarms, delivery %.
@@ -674,9 +734,10 @@ We'd rather tell you than have you find out:
 - A NASA hotspot is a **heat signal**, not a confirmed fire. Satellites miss fires under cloud or between passes.
 - An NDVI drop can be harvest, a landslide, a river moving or a missed cloud. It needs eyes on the ground.
 - The MQ-2 is **not calibrated** and reacts to lots of gases. Its values are counts and volts, not ppm.
-- The camera check only looks at colour. An orange jacket can fool it.
+- The camera colour check alone can be fooled by an orange jacket. The AI looks at the photo too, but it can also be wrong.
 - The risk score is an explained checklist, not a trained model. With no labelled test set, **we don't claim an accuracy number**.
-- The AI only rewrites our numbers. Read the report before you send it.
+- The AI decides fire or not with no labelled training data, so it can miss a fire or dismiss a real one. On a CPU it adds 10–60 s before a smoke alert. Without it the rules alert in 2 s.
+- The AI only rewrites our numbers in the report. Read it before you forward it.
 
 ## 📚 Data sources
 

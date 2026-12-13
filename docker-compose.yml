@@ -11,4 +11,6 @@ services:
     env_file:
       - path: forest-i.env   # your settings and keys, never committed
         required: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach Ollama on this machine
     restart: unless-stopped

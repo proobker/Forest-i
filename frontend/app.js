@@ -82,9 +82,11 @@ const INFO = {
     <ul><li>Clouds, shadows, crops, harvests, landslides and leaf fall can all look like loss.</li>
     <li>Satellites can miss fires because of cloud cover or timing.</li>
     <li>The MQ-2 gas sensor is not calibrated. It reacts to smoke but also to other gases. We only use it next to a tabletop model.</li>
-    <li>The risk score is a simple, explained checklist, not a trained model. We have no labelled test set yet, so we do not claim an accuracy number.</li></ul>
+    <li>The risk score is a simple, explained checklist, not a trained model. We have no labelled test set yet, so we do not claim an accuracy number.</li>
+    <li>A local AI model decides if the sensor and camera data looks like a fire. It can be wrong, and it can be slow on small computers. If it is off or fails, the plain rules decide.</li></ul>
     <p>Every alert means "go and check", not "fire confirmed". forest-i is meant to support Nepal's existing fire monitoring, not replace it.</p>`,
   alerts: `<p>Alerts come from the local node (gas anomaly, high temperature, low humidity), the camera (lots of flame-coloured pixels), a node going offline, or a field team pressing SW2 on the control panel.</p>
+    <p>Gas, heat and flame-colour hits first go to the <b>local AI</b>. It looks at all the readings and the camera photo and says fire or not fire. Only "fire" becomes an alert, with the AI's reason added. If the AI is off or down, every hit is an alert, as before. High and critical alerts are also sent to the team's Telegram when that is set up.</p>
     <p>Acknowledge from here or press <b>SW1</b> on the Uno shield. The Uno LEDs and buzzer stay on while any alert is open.</p>`,
   risk: `<p>A checklist score from 0 to 100 for the pilot area. Each row shows how many points it added and why.</p>
     <ul><li><b>Angström index</b> = RH/20 + (27 − T)/10. Below 2.5 means weather that favours fire.</li>
@@ -95,7 +97,7 @@ const INFO = {
   sensors: `<p>The Arduino Uno shield sends a reading every 2 s over USB: DHT11 temperature and humidity, light level, and the MQ-2 gas sensor on A3 (average of 16 reads).</p>
     <p>The gateway learns a running baseline for the gas reading. It flags a reading that is far above normal (z ≥ 4) and at least 25% higher. It ignores the first 4 minutes while the heater warms up, and does not update the baseline during a spike.</p>
     <p>If the MQ-2 reading jumps around, the wire is loose: the card shows "check A3 wire" and smoke checks pause. Gas values are raw ADC counts and volts, not ppm.</p>`,
-  camera: `<p>A USB webcam on the Raspberry Pi watches the tabletop forest model. The gateway also measures how much of the frame is flame coloured. This is a rough colour check that orange objects can fool, so it only raises a "please look" alert.</p>
+  camera: `<p>A USB webcam on the Raspberry Pi watches the tabletop forest model. The gateway also measures how much of the frame is flame coloured. This is a rough colour check that orange objects can fool, so the local AI also looks at the photo before an alert is raised.</p>
     <p>If the Pi has no camera you can use this device's camera instead.</p>`,
   hotspots: `<p>NASA FIRMS near-real-time VIIRS 375 m hotspots for Nepal from the last 7 days (S-NPP, NOAA-20 and NOAA-21). Each point is a heat signal seen by a satellite. It needs checking. Clouds and timing mean some fires are missed.</p>`,
 };
@@ -596,6 +598,14 @@ async function loadSensors() {
   if (gasDev) gasChart(await api(`/api/history?device_id=${encodeURIComponent(gasDev.device_id)}&minutes=10`));
 }
 
+// one short line: what the AI last said about fire, and when
+function aiText(a) {
+  if (!a || !a.ts) return a ? a.by : "off";
+  const when = new Date(a.ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (a.fire == null) return `${a.by} · ${when}`;
+  return `${a.fire ? "🔥 possible fire" : "✅ no fire"} (${a.confidence}%) · ${when} · ${a.reason}`;
+}
+
 function renderStatus(s) {
   state.system = s;
   const up = s.uptime_s;
@@ -603,6 +613,8 @@ function renderStatus(s) {
     ["Gateway uptime", `${Math.floor(up / 3600)} h ${Math.floor((up % 3600) / 60)} min`],
     ["Uno serial link", s.serial.connected ? `connected (${s.serial.port})` : "not connected", !s.serial.connected],
     ["Camera", s.camera.ok ? `streaming · flame-colour ${(s.camera.flame_frac * 100).toFixed(1)}%` : s.camera.error || "off"],
+    ["AI fire check", aiText(s.ai), s.ai.fire === true],
+    ["Auto Telegram report", s.telegram_auto ? "on" : "off (not set up)"],
     ["Open alerts", s.open_alerts, s.open_alerts > 0],
     ...s.devices_10min.map((d) => [`${d.device_id} delivery (10 min)`, `${d.delivery_pct}% · ${d.n} msgs`, d.delivery_pct < 90]),
   ];
@@ -767,7 +779,7 @@ loadHotspots();
 setInterval(loadHotspots, 60 * 1000);
 startCamera();
 
-// AI situation report: the Pi gathers the data, a free AI model writes it up, we hand it to WhatsApp
+// AI situation report: the Pi gathers the data, the local AI model writes it up, we hand it to WhatsApp
 $("#btn-report").onclick = async () => {
   const btn = $("#btn-report");
   btn.disabled = true;

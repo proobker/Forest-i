@@ -41,7 +41,10 @@ class SerialBridge:
         return self.ser is not None and self.ser.is_open
 
     def start(self):
-        if serial is None or self.port_cfg == "none":
+        if serial is None:
+            self.log("serial", "pyserial not installed, no Uno (pip install pyserial)")
+            return
+        if self.port_cfg == "none":
             return
         threading.Thread(target=self._loop, daemon=True).start()
 
@@ -54,11 +57,17 @@ class SerialBridge:
         return None
 
     def _loop(self):
+        told = False
         while True:
             port = self._find_port()
             if not port:
+                if not told:  # say it once, then keep looking quietly
+                    seen = ", ".join(f"{p.device} ({p.description})" for p in list_ports.comports()) or "none"
+                    self.log("serial", f"No Uno on USB yet, still looking. Serial ports seen: {seen}")
+                    told = True
                 time.sleep(3)
                 continue
+            told = False
             try:
                 self.ser = serial.Serial(port, self.baud, timeout=1)
                 self.port = port
