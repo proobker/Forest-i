@@ -1,6 +1,6 @@
 // forest-i Arduino Uno control panel (Einstronic 9-in-1 shield) <-> Raspberry Pi over USB serial 115200
 //
-// Uno -> Pi, one JSON line every 2 s:  {"dev":"UNO_PANEL","t":24.0,"h":55,"lm35":25.1,"ldr":512,"pump":0}
+// Uno -> Pi, one JSON line every 2 s:  {"dev":"UNO_PANEL","t":24.0,"h":55,"lm35":25.1,"ldr":512,"gas":310,"pump":0}
 //          events:                     {"evt":"sw1"}  {"evt":"sw2"}  {"evt":"pump_off"}  {"evt":"boot"}
 // Pi -> Uno commands (one per line):   ALERT 0|1   PUMP <ms>   STOP   BUZZ <ms>   RGB R|G|B|Y|O   PING
 //
@@ -8,13 +8,15 @@
 // D7 goes to a MOSFET or relay driver for the pump, never straight to the pump. Pump runs are capped here
 // as well as on the Pi, and always switch off on their own.
 //
+// MQ-2 gas sensor: AO -> A3, VCC -> 5V, GND -> GND (the Uno runs on 5 V, so no divider needed).
+//
 // Library: "DHT sensor library" by Adafruit (Library Manager).
 
 #include <DHT.h>
 
 const uint8_t SW1 = 2, SW2 = 3, DHT_PIN = 4, BUZZER = 5, PUMP = 7;
 const uint8_t RGB_R = 9, RGB_G = 10, RGB_B = 11, LED2 = 12, LED1 = 13;
-const uint8_t LDR = A1, LM35 = A2;
+const uint8_t LDR = A1, LM35 = A2, MQ2 = A3;
 const bool RGB_ACTIVE_LOW = false;     // check your shield's RGB LED polarity and flip if colours invert
 const unsigned long PUMP_MAX_MS = 10000;
 
@@ -113,6 +115,7 @@ void loop() {
     if (isnan(h)) Serial.print(F("null")); else Serial.print(h, 0);
     Serial.print(F(",\"lm35\":")); Serial.print(lm35, 1);
     Serial.print(F(",\"ldr\":")); Serial.print(analogRead(LDR));
+    Serial.print(F(",\"gas\":")); Serial.print(analogRead(MQ2));
     Serial.print(F(",\"pump\":")); Serial.print(digitalRead(PUMP));
     Serial.println('}');
     if (!alertOn) rgb(false, true, false);

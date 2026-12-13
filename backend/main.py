@@ -109,9 +109,12 @@ def on_uno(msg):
     elif evt:
         log("uno", f"event {evt}")
     else:
+        gas = msg.get("gas")
         process(msg.get("dev", "UNO_PANEL"), "live", {
             "temperature": msg.get("t"), "humidity": msg.get("h"), "lm35_c": msg.get("lm35"),
-            "light_raw": msg.get("ldr"), "pump_on": msg.get("pump")})
+            "light_raw": msg.get("ldr"), "pump_on": msg.get("pump"),
+            # MQ-2 on Uno A3: 10-bit reading of a 0-5 V signal
+            "gas_raw": gas, "gas_voltage": round(gas * 5 / 1023, 3) if gas is not None else None})
 
 
 def command(cmd, by="dashboard"):
