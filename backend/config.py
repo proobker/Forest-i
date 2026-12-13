@@ -46,6 +46,6 @@ TELEGRAM_CHAT_ID = env("FI_TELEGRAM_CHAT_ID", "")  # your chat or the team group
 REPORT_EVERY_MIN = float(env("FI_REPORT_EVERY_MIN", "60"))  # 0 stops the automatic reports
 
 # alert limits for the local node (gas uses the baseline check in risk.py)
-GAS_WARMUP_S = int(env("FI_GAS_WARMUP_S", "240"))  # a cold MQ-2 needs a few minutes
+GAS_WARMUP_S = int(env("FI_GAS_WARMUP_S", "30"))  # short so the demo is ready fast; a cold MQ-2 can drift for a few minutes
 TEMP_HIGH_C = float(env("FI_TEMP_HIGH", "45"))
 HUMIDITY_LOW = float(env("FI_HUMIDITY_LOW", "20"))

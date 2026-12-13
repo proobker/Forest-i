@@ -95,7 +95,7 @@ const INFO = {
     <li><b>Hotspots</b>: 5 points per VIIRS hotspot within 30 km in the last 7 days, up to 20.</li></ul>
     <p>Weather: Open-Meteo. Hotspots: NASA FIRMS.</p>`,
   sensors: `<p>The Arduino Uno shield sends a reading every 2 s over USB: DHT11 temperature and humidity, light level, and the MQ-2 gas sensor on A3 (average of 16 reads).</p>
-    <p>The gateway learns a running baseline for the gas reading. It flags a reading that is far above normal (z ≥ 4) and at least 25% higher. It ignores the first 4 minutes while the heater warms up, and does not update the baseline during a spike.</p>
+    <p>The gateway learns a running baseline for the gas reading. It flags a reading that is far above normal (z ≥ 4) and at least 25% higher. It ignores the first 30 seconds while the heater warms up, and does not update the baseline during a spike.</p>
     <p>If the MQ-2 reading jumps around, the wire is loose: the card shows "check A3 wire" and smoke checks pause. Gas values are raw ADC counts and volts, not ppm.</p>`,
   camera: `<p>A USB webcam on the Raspberry Pi watches the tabletop forest model. The gateway also measures how much of the frame is flame coloured. This is a rough colour check that orange objects can fool, so the local AI also looks at the photo before an alert is raised.</p>
     <p>If the Pi has no camera you can use this device's camera instead.</p>`,

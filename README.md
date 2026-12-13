@@ -221,7 +221,7 @@ Every card has ⓘ (explain), ⬇ (download its data as JSON) and ⤢ (collapse)
 | 🚨 **Alerts** | Every alert with time, source and severity. **Ack** one, **Acknowledge all** (same as SW1), or **Share** a ready-made English + Nepali message with a map link | 2 s |
 | 🔥 **Fire-weather risk** | Score, level, each factor with its points and reason, and 14 days of rain | On load |
 | 🤖 **AI situation report** | **Write report** → a short summary: status, fire or not, 4-day outlook, hotspots, alerts, actions. **Send on WhatsApp** opens it ready for the team. Also sent to Telegram every hour if set up | On click / 1 h |
-| 📟 **Local sensor node** | Temperature, humidity, light, smoke (raw + volts), learned baseline, 10-minute chart. Says "warming up" for 4 min and "CHECK A3 WIRE" if the sensor is loose or unplugged | 2 s |
+| 📟 **Local sensor node** | Temperature, humidity, light, smoke (raw + volts), learned baseline, 10-minute chart. Says "warming up" for 30 s and "CHECK A3 WIRE" if the sensor is loose or unplugged | 2 s |
 | 📷 **Camera** | Live webcam and how much of the frame looks like flame | Live |
 | 🛰️ **Satellite change** | Dates, cloud %, area analysed, area flagged, patches, seasonal offset | On change |
 | 🔥 **Satellite hotspots** | Nepal total, how many the slider shows, how many within 30 km, newest, 7-day chart | 60 s |
@@ -351,7 +351,7 @@ The rules below spot something odd. For 💨 smoke, 🌡️ heat and 📷 camera
 
 | Alert | When it fires |
 |---|---|
-| 💨 **Smoke** | The Pi learns what "normal" looks like for the MQ-2. A reading with z ≥ 4 **and** at least 25 % above normal is flagged. 4 min warm-up after every Uno start. "Normal" is frozen during a spike so smoke can't teach itself to be normal |
+| 💨 **Smoke** | The Pi learns what "normal" looks like for the MQ-2. A reading with z ≥ 4 **and** at least 25 % above normal is flagged. 30 s warm-up after every Uno start. "Normal" is frozen during a spike so smoke can't teach itself to be normal |
 | 🔌 **Sensor wiring** | The reading jumps 60+ counts within one sample (loose wire) or sits at 0 (unplugged). Smoke checks pause until it's fixed, so a bad wire can't cause a false alarm |
 | 🌡️ **Hot / dry** | ≥ 45 °C or ≤ 20 % humidity (both configurable) |
 | 📷 **Camera** | More than 4 % of the frame is flame-coloured |
@@ -441,7 +441,7 @@ Everything the system does, file by file. No framework magic, no build step: Pyt
 The MQ-2 has no "smoke = yes" output. It gives a voltage that drifts with temperature, humidity and heater age. So the Pi learns what normal looks like:
 
 - It keeps a running average and spread of the reading (an exponentially weighted mean, so recent air counts more).
-- It sits out the first **4 minutes** after the Uno starts, while the heater warms up.
+- It sits out the first **30 seconds** after the Uno starts, while the heater warms up.
 - A reading is a smoke spike only if it is **at least 4 spreads above normal (z ≥ 4)** *and* **at least 25 % higher**. Needing both stops tiny wobbles in very still air from looking like smoke.
 - During a spike the baseline is **frozen**, so smoke can't slowly teach the detector that smoke is normal.
 - If the Uno restarts, the baseline is thrown away and learned again.
@@ -599,7 +599,7 @@ The server reads `forest-i.env` itself on start, on a laptop too. Real environme
 | `FI_REPORT_EVERY_MIN` | `60` | Minutes between automatic Telegram reports. `0` stops them |
 | `FI_FIRMS_MAP_KEY` | empty | Free FIRMS key, only for hotspot dates older than 7 days |
 | `FI_TEMP_HIGH` / `FI_HUMIDITY_LOW` | `45` / `20` | Alert limits |
-| `FI_GAS_WARMUP_S` | `240` | MQ-2 warm-up time (seconds) |
+| `FI_GAS_WARMUP_S` | `30` | MQ-2 warm-up time (seconds) |
 | `FI_PILOT_NAME`, `FI_PILOT_LAT`, `FI_PILOT_LON`, `FI_PILOT_BBOX` | Chure foothills | Pilot area |
 
 </details>
@@ -687,7 +687,7 @@ The Uno needs the Adafruit "DHT sensor library".
 
 | What you see | Why | Fix |
 |---|---|---|
-| Sensor card says **warming up** | The MQ-2 heater needs time after power-on | Wait 4 minutes. Change with `FI_GAS_WARMUP_S` |
+| Sensor card says **warming up** | The MQ-2 heater needs time after power-on | Wait 30 seconds. Change with `FI_GAS_WARMUP_S` |
 | Sensor card says **CHECK A3 WIRE** | MQ-2 reading jumping around or stuck at 0 | Push the AO wire firmly into A3, check VCC to 5V and GND to GND |
 | **Uno serial link: not connected** | Uno unplugged, or the user isn't in `dialout` | Replug the USB cable. After `pi_setup.sh`, log out and back in once |
 | Upload to the Uno fails: port busy | forest-i holds the serial port | `sudo systemctl stop forest-i`, flash, then start it again |
