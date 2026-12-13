@@ -21,10 +21,10 @@ def client(tmp_path, monkeypatch):
 
 
 def test_sensor_reading_is_stored_and_returned(client):
-    r = client.post("/api/sensor", json={"device_id": "ESP32_T", "gas_raw": 1200, "gas_voltage": 0.97})
+    r = client.post("/api/sensor", json={"device_id": "NODE_T", "gas_raw": 1200, "gas_voltage": 0.97})
     assert r.status_code == 200
     latest = client.get("/api/sensors").json()
-    assert latest[0]["device_id"] == "ESP32_T" and latest[0]["gas_raw"] == 1200
+    assert latest[0]["device_id"] == "NODE_T" and latest[0]["gas_raw"] == 1200
     assert latest[0]["gas_warming_up"] is True
 
 
@@ -35,9 +35,9 @@ def test_bad_sensor_input_is_rejected(client):
 
 def test_gas_spike_raises_one_alert(client):
     for i in range(40):
-        client.post("/api/sensor", json={"device_id": "ESP32_T", "gas_raw": 1000 + (i % 3)})
-    client.post("/api/sensor", json={"device_id": "ESP32_T", "gas_raw": 2000})
-    client.post("/api/sensor", json={"device_id": "ESP32_T", "gas_raw": 2100})
+        client.post("/api/sensor", json={"device_id": "NODE_T", "gas_raw": 1000 + (i % 3)})
+    client.post("/api/sensor", json={"device_id": "NODE_T", "gas_raw": 2000})
+    client.post("/api/sensor", json={"device_id": "NODE_T", "gas_raw": 2100})
     alerts = client.get("/api/alerts").json()
     assert len(alerts) == 1 and alerts[0]["kind"] == "gas"
     assert client.post("/api/alerts/ack", json={}).json()["acked"] == 1

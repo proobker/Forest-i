@@ -767,7 +767,7 @@ loadHotspots();
 setInterval(loadHotspots, 60 * 1000);
 startCamera();
 
-// AI situation report: the Pi gathers the data, Claude writes it up, we hand it to WhatsApp
+// AI situation report: the Pi gathers the data, a free AI model writes it up, we hand it to WhatsApp
 $("#btn-report").onclick = async () => {
   const btn = $("#btn-report");
   btn.disabled = true;

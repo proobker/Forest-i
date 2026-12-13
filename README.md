@@ -18,7 +18,7 @@
 
 <img src="docs/stats.svg" alt="forest-i in numbers" width="100%">
 
-**[🔥 Problem](#-the-problem)** · **[💡 Solution](#-our-solution)** · **[🎬 See it move](#-see-it-in-action)** · **[🧭 Dashboard guide](#-dashboard-guide)** · **[📈 Data](#-the-data-in-charts)** · **[⚙️ How it works](#%EF%B8%8F-how-it-works)** · **[🏆 Scorecard](#-scorecard)** · **[🚀 Setup](#-setup)** · **[🔧 Hardware](#-hardware)**
+**[🔥 Problem](#-the-problem)** · **[💡 Solution](#-our-solution)** · **[🎬 See it move](#-see-it-in-action)** · **[🧭 Dashboard guide](#-dashboard-guide)** · **[📈 Data](#-the-data-in-charts)** · **[⚙️ How it works](#%EF%B8%8F-how-it-works)** · **[🧩 Under the hood](#-under-the-hood)** · **[🏆 Scorecard](#-scorecard)** · **[🚀 Setup](#-setup)** · **[🔧 Hardware](#-hardware)** · **[🩹 Troubleshooting](#-troubleshooting)**
 
 </div>
 
@@ -129,7 +129,7 @@ Everything below is the live system: real NASA data, real Sentinel-2 results, re
 
 <img src="docs/screenshots/hardware.jpg" alt="Raspberry Pi 3, Arduino Uno with sensor shield and MQ-2 gas sensor" width="100%">
 
-Raspberry Pi 3 B+ (front, the brain) talking over USB to an Arduino Uno with a 9-in-1 sensor shield (back, glowing blue), with an MQ-2 smoke sensor wired to A3 (middle). Cheap, off-the-shelf, and it all runs on a desk or in a forest office.
+Raspberry Pi 3 B+ (front, the brain) talking over USB to an Arduino Uno with a 9-in-1 sensor shield (back, glowing blue), with an MQ-2 smoke sensor wired to A3 (middle). A USB webcam on the Pi watches the scene. That is the whole kit: **four off-the-shelf parts**, no custom boards, no soldering.
 
 ## 🧭 Dashboard guide
 
@@ -270,26 +270,26 @@ xychart-beta
     bar [12, 15, 6, 21]
 ```
 
-**🧱 Where the code lives.** About 3,300 lines, all written for this project.
+**🧱 Where the code lives.** About 3,150 lines, all written for this project.
 
 ```mermaid
 pie showData
     title Lines of code by part
-    "Dashboard (HTML/CSS/JS)" : 1465
-    "Backend (Python)" : 1026
+    "Dashboard (HTML/CSS/JS)" : 1453
+    "Backend (Python)" : 1016
     "Satellite analysis" : 288
-    "Firmware (Arduino)" : 227
+    "Firmware (Arduino)" : 138
     "Tests" : 168
     "Deploy" : 84
 ```
 
-**⏱️ How we built it.** One day, 27 commits, one feature per commit.
+**⏱️ How we built it.** One day, one feature per commit.
 
 ```mermaid
 timeline
     title forest-i build day, 13 Dec 2026, Nepal time
     11.48 : Plan, storage, explainable risk engine
-    11.59 : FastAPI gateway, Uno + ESP32 firmware
+    11.59 : FastAPI gateway, Uno firmware
     12.16 : GIS dashboard with swipe compare
     12.24 : Smoke test tracking, Nepali share message, API tests
     12.32 : Nepal border filter, Sentinel-2 analysis + results
@@ -298,6 +298,8 @@ timeline
     14.00 : 3-day forecast + AI report to WhatsApp
     14.19 : Demo mode removed, real data only
     14.35 : Bug fixes found by testing on real hardware
+    15.14 : Trimmed to the hardware we really have
+    16.03 : Dashboard polish
 ```
 
 ## ⚙️ How it works
@@ -377,6 +379,72 @@ python analysis/satellite_change.py burn_2021  # just one
 Free data from Microsoft Planetary Computer, no account. Downloads are cached in `analysis/cache/`.
 
 </details>
+
+## 🧩 Under the hood
+
+Everything the system does, file by file. No framework magic, no build step: Python on the Pi, plain JavaScript in the browser.
+
+### 🗂️ Code tour
+
+| File | Lines | What it does |
+|---|--:|---|
+| `firmware/uno_control_panel/uno_control_panel.ino` | 138 | Reads the DHT11, light sensor and MQ-2 (average of 16 reads), sends one JSON line every 2 s, debounces SW1/SW2, drives LEDs and buzzer from Pi commands, flags a loose MQ-2 wire (`gas_ok`) |
+| `backend/serial_bridge.py` | 93 | Finds the Uno by USB chip ID, reads its JSON lines, reconnects if unplugged, and only lets through commands that match the whitelist |
+| `backend/main.py` | 317 | The FastAPI server: turns readings into alerts, keeps the shield LED/buzzer in step with open alerts, watchdog for offline devices, all API routes, serves the dashboard |
+| `backend/risk.py` | 115 | Smoke detector (learned baseline + z-score), Angström index, fire-weather score with reasons, dry-day count, distance, smoke-test scoring |
+| `backend/public_data.py` | 152 | Downloads NASA FIRMS (3 satellites) and Open-Meteo, clips hotspots to Nepal's border, caches for 30 min, keeps the last good data if a feed fails |
+| `backend/report.py` | 113 | Gathers the facts, scores the next 3 days, asks the AI to write them up, falls back to a plain rules report, builds the WhatsApp link |
+| `backend/camera.py` | 68 | One thread grabs webcam frames for every viewer and measures how much of the frame is flame-coloured |
+| `backend/db.py` | 125 | SQLite storage for readings, alerts and the activity log |
+| `backend/config.py` | 33 | Every setting, read from environment variables |
+| `frontend/index.html` · `app.js` · `style.css` | 1,453 | The dashboard: Leaflet map, layers, time slider, swipe, cards, charts, Nepali labels, help dialogs |
+| `analysis/satellite_change.py` | 288 | Laptop script: picks clear Sentinel-2 scenes, computes NDVI / dNBR change, writes the PNG overlays and patch GeoJSON the dashboard shows |
+| `deploy/pi_setup.sh` · `forest-i.service` | 84 | One-command Pi install and the systemd service that starts forest-i on boot |
+| `tests/` | 168 | 17 pytest tests |
+
+### 🔄 One reading, start to finish
+
+1. The Uno reads its sensors and prints `{"dev":"UNO_PANEL","t":24.5,"h":49,"ldr":761,"gas":70,"gas_ok":1}` over USB.
+2. `serial_bridge.py` parses the line. Anything that isn't valid JSON is ignored.
+3. `main.py` maps it to named fields, updates that device's smoke baseline and checks the alert rules.
+4. The reading goes into SQLite. Any new alert also lands in the alerts table and the activity log.
+5. If there is an open alert, the Pi sends `ALERT 1` and the shield goes red and beeps. When the last alert is acknowledged, it sends `ALERT 0`.
+6. The dashboard polls the API every 2 s and redraws the cards, the chart and the node marker.
+
+### 💨 How the smoke detector decides
+
+The MQ-2 has no "smoke = yes" output. It gives a voltage that drifts with temperature, humidity and heater age. So the Pi learns what normal looks like:
+
+- It keeps a running average and spread of the reading (an exponentially weighted mean, so recent air counts more).
+- It sits out the first **4 minutes** after the Uno starts, while the heater warms up.
+- A reading is a smoke spike only if it is **at least 4 spreads above normal (z ≥ 4)** *and* **at least 25 % higher**. Needing both stops tiny wobbles in very still air from looking like smoke.
+- During a spike the baseline is **frozen**, so smoke can't slowly teach the detector that smoke is normal.
+- If the Uno restarts, the baseline is thrown away and learned again.
+- A loose wire (the reading jumps 60+ counts within one sample) or an unplugged sensor (reading stuck at 0) raises a wiring alert instead, and smoke checks pause.
+
+### 🗄️ What gets stored
+
+One SQLite file at `data/forest_i.db` (git-ignored), three tables:
+
+| Table | Columns | Holds |
+|---|---|---|
+| `readings` | `ts, device_id, source, data` (JSON) | Every sensor reading, plus the baseline and z-score worked out at the time |
+| `alerts` | `ts, source, kind, severity, message, acked_ts` | Every alert. Duplicates inside a short window are merged so one smoke puff doesn't make 30 alerts |
+| `events` | `ts, kind, message` | The activity diary: commands, button presses, reconnects, refreshes, reports |
+
+### 🛡️ Safety by design
+
+- **Command whitelist.** The Pi only sends `ALERT 0|1`, `BUZZ <ms>`, `RGB R|G|B|Y|O` and `PING`, each checked against a strict pattern. Anything else gets HTTP 400.
+- **Input validation.** Readings posted to `/api/sensor` are checked for type and range by Pydantic.
+- **No secrets in git.** API keys, phone numbers and the node's real location live in `forest-i.env` on the Pi, which is git-ignored.
+- **The AI can't invent numbers.** It only gets facts our own code computed, it's told to use nothing else, and the report always says who wrote it ("AI (model)" or "rules").
+
+### 🤖 How the AI report is made
+
+1. `report.gather()` collects risk now, the score for each of the next 3 days (our rules, run on the Open-Meteo forecast), hotspots near the pilot area and in all Nepal, open alerts and sensor problems.
+2. Those facts go to a free, OpenAI-style chat API (Gemini on our Pi, Pollinations if no key is set) with a short brief: plain text, under 900 characters, forecast lines, actions for the field team, one Nepali summary line.
+3. If the AI is slow, down or returns nothing, `plain_report()` writes the same facts as a rules-based report, so the button always gives you something to send.
+4. The dashboard shows the text and a **Send on WhatsApp** button (a `wa.me` link with the text filled in). Nothing is sent until a person presses send.
 
 ## 🏆 Scorecard
 
@@ -535,6 +603,21 @@ The Uno needs the Adafruit "DHT sensor library".
 
 </details>
 
+## 🩹 Troubleshooting
+
+| What you see | Why | Fix |
+|---|---|---|
+| Sensor card says **warming up** | The MQ-2 heater needs time after power-on | Wait 4 minutes. Change with `FI_GAS_WARMUP_S` |
+| Sensor card says **CHECK A3 WIRE** | MQ-2 reading jumping around or stuck at 0 | Push the AO wire firmly into A3, check VCC to 5V and GND to GND |
+| **Uno serial link: not connected** | Uno unplugged, or the user isn't in `dialout` | Replug the USB cable. After `pi_setup.sh`, log out and back in once |
+| Upload to the Uno fails: port busy | forest-i holds the serial port | `sudo systemctl stop forest-i`, flash, then start it again |
+| Buttons do odd things after a restart | A button was held while the Uno started | Restart the Uno without touching SW1/SW2 |
+| **No camera on the gateway** | Webcam not found or not in the `video` group | Replug it (use a powered hub on a Pi 3), check `FI_CAMERA`, or use **this device's camera** in the card |
+| Hotspots card says **still loading** | First FIRMS download after start | Give it a minute. Data refreshes every 30 min |
+| Report says **written by rules** | The AI was slow or unreachable | The report is still correct, just less chatty. Check `FI_AI_URL` / `FI_AI_KEY` and the Pi's internet |
+| Risk card shows an error | Open-Meteo unreachable | Check the Pi's internet. The card retries every 5 min |
+| Anything else | | `journalctl -u forest-i -f` shows the live log, and the **Activity** card shows what the server did |
+
 ## 📁 Repo layout
 
 ```
@@ -542,7 +625,7 @@ forest-i/
 ├── backend/     FastAPI server: sensors, alerts, Uno link, camera, FIRMS, weather, AI report
 ├── frontend/    Dashboard (plain HTML/CSS/JS + Leaflet, no build step); satellite results in data/
 ├── analysis/    Sentinel-2 NDVI / dNBR change script
-├── firmware/    Uno control panel sketch, ESP32 sensor node sketch
+├── firmware/    Uno control panel sketch
 ├── deploy/      Pi setup script and systemd service
 ├── tests/       pytest tests
 └── docs/        Banner, stats, screenshots, GIFs, hardware photo
