@@ -12,7 +12,9 @@ def client(tmp_path, monkeypatch):
     import db
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(db, "_conn", None)
+    import config
     import main
+    monkeypatch.setattr(config, "GAS_WARMUP_S", 60)
     main.baselines.clear()
     # no "with" block, so the startup threads (serial, camera, FIRMS) don't run
     return fastapi_testclient.TestClient(main.app)

@@ -76,7 +76,7 @@ def process(device_id, source, data):
             offline_flagged.discard(device_id)
             log("device", f"{device_id} back online")
         if "gas_raw" in data:
-            b = baselines.setdefault(device_id, risk.GasBaseline())
+            b = baselines.setdefault(device_id, risk.GasBaseline(warmup=config.GAS_WARMUP_S // 2))  # one reading every 2 s
             g = b.update(data["gas_raw"])
             data.update(gas_baseline=g["baseline"], gas_z=g["z"], gas_rise_pct=g["rise_pct"],
                         gas_warming_up=g["warming_up"], gas_anomaly=g["anomaly"])
@@ -106,6 +106,11 @@ def on_uno(msg):
     elif evt == "sw2":
         raise_alert("UNO_PANEL", "field_report", "critical",
                     "Field team pressed SW2: fire/smoke observed on site (human report)")
+    elif evt == "boot":
+        # the MQ-2 heater starts cold again, so learn its normal level from scratch
+        with _lock:
+            baselines.pop(msg.get("dev", "UNO_PANEL"), None)
+        log("uno", "Uno restarted, gas baseline reset")
     elif evt:
         log("uno", f"event {evt}")
     else:
