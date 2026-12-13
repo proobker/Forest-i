@@ -1,0 +1,8 @@
+# Adds the Arduino Uno and the USB webcam. Check the names with: ls /dev/ttyACM* /dev/video*
+services:
+  forest-i:
+    devices:
+      - /dev/ttyACM0:/dev/ttyACM0
+      - /dev/video0:/dev/video0
+    environment:
+      FI_SERIAL_PORT: /dev/ttyACM0

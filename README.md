@@ -497,6 +497,18 @@ Open http://localhost:8000. Hotspots, weather and satellite results are live str
 </details>
 
 <details>
+<summary><b>🐳 Docker</b></summary>
+
+```bash
+docker compose up --build                                                          # laptop
+docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d --build        # Pi with the Uno + webcam
+```
+
+Open http://localhost:8000. Settings go in `forest-i.env` next to the compose file (optional, never committed). Readings and alerts are kept in `./data`. `docker-compose.pi.yml` passes `/dev/ttyACM0` (Uno) and `/dev/video0` (webcam) into the container. Change them if `ls /dev/ttyACM* /dev/video*` shows other names.
+
+</details>
+
+<details>
 <summary><b>🍓 Raspberry Pi (the real gateway)</b></summary>
 
 Use **Raspberry Pi OS 64-bit** (FastAPI's pydantic-core ships ready-made for 64-bit ARM).

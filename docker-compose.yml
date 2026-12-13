@@ -1,0 +1,14 @@
+# Laptop:          docker compose up --build
+# Pi with the Uno: docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d --build
+services:
+  forest-i:
+    build: .
+    image: forest-i
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - path: forest-i.env   # your settings and keys, never committed
+        required: false
+    restart: unless-stopped
