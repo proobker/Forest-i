@@ -47,7 +47,6 @@
     <ul id="search-results" hidden></ul>
   </div>
   <span class="spacer"></span>
-  <span id="demo-badge" class="demo-badge" hidden>Demo data</span>
   <span class="pill-status" id="alert-pill" hidden><i class="dot alert"></i><span id="alert-pill-text"></span></span>
   <span class="pill-status" title="Gateway connection"><i id="conn-dot" class="dot"></i><span id="conn-text">Connecting</span></span>
   <button class="hdr-act" id="btn-pilot"><svg><use href="#i-target"/></svg><span data-i18n="openPilot">Open pilot area</span></button>
@@ -136,8 +135,8 @@
       <div class="acc-item open">
         <button class="acc-row"><svg class="i"><use href="#i-sensor"/></svg><span class="lbl" data-i18n="local">Local sensors</span><span class="count" id="cnt-nodes"></span><i class="chev"></i></button>
         <div class="acc-body">
-          <div class="sub"><span class="info" title="Our ESP32 + Uno demo node. It watches a tabletop forest model, so its map position is only for show."><svg><use href="#i-info"/></svg></span>
-            <span class="name">Demo sensor node<small>ESP32 MQ-2 + Uno shield</small></span>
+          <div class="sub"><span class="info" title="Arduino Uno shield with DHT11, light sensor and MQ-2, connected to the Raspberry Pi. Map position comes from FI_NODE_LAT / FI_NODE_LON."><svg><use href="#i-info"/></svg></span>
+            <span class="name">Sensor node<small>Uno shield · DHT11 · MQ-2</small></span>
             <label class="toggle"><input type="checkbox" data-layer="node" checked><span class="track"></span><span class="thumb"></span></label></div>
         </div>
       </div>
@@ -152,7 +151,7 @@
       <button class="btn flat" data-cmd="RGB B">LED test</button>
     </div>
     <div class="field">
-      <label>Sprinkler pump (supervised demo only)</label>
+      <label>Sprinkler pump (only with someone watching)</label>
       <div class="select-wrap">
         <div class="select"><select id="pump-ms">
           <option value="2000">2 seconds</option>
@@ -171,11 +170,6 @@
     <div class="btn-row">
       <button class="btn flat" id="btn-trial-start">Start test</button>
       <button class="btn flat" id="btn-trial-stop">End test</button>
-    </div>
-    <div id="sim-controls" hidden>
-      <div class="section-cap">Demo mode</div>
-      <p class="hint">No hardware attached. Readings are simulated and marked as demo data.</p>
-      <div class="btn-row"><button class="btn" id="btn-smoke">Simulate smoke</button></div>
     </div>
     <div style="height:24px"></div>
   </aside>

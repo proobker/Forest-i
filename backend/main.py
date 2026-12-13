@@ -1,9 +1,7 @@
 """forest-i gateway server for the Raspberry Pi.
 
 Run:  uvicorn main:app --host 0.0.0.0 --port 8000      (from the backend/ folder)
-Demo without hardware:  FI_SIMULATE=1 uvicorn main:app --port 8000
 """
-import random
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -41,7 +39,6 @@ baselines = {}            # device_id -> GasBaseline
 last_seen = {}            # device_id -> ts
 offline_flagged = set()
 alert_output_on = False
-sim = {"smoke_until": 0.0}
 
 
 def log(kind, msg):
@@ -82,11 +79,10 @@ def process(device_id, source, data):
             data.update(gas_baseline=g["baseline"], gas_z=g["z"], gas_rise_pct=g["rise_pct"],
                         gas_warming_up=g["warming_up"], gas_anomaly=g["anomaly"])
     db.add_reading(device_id, source, data)
-    tag = " (simulated)" if source == "simulated" else ""
     if data.get("gas_anomaly"):
         raise_alert(device_id, "gas", "high",
                     f"MQ-2 reading {data['gas_raw']} is {data['gas_rise_pct']}% above baseline "
-                    f"{data['gas_baseline']} (z={data['gas_z']}), possible smoke, verify on camera{tag}")
+                    f"{data['gas_baseline']} (z={data['gas_z']}), possible smoke, verify on camera")
         if config.AUTO_PUMP:
             command(f"PUMP 3000", "auto")
     t = data.get("temperature")
@@ -136,7 +132,7 @@ def command(cmd, by="dashboard"):
     if cmd.startswith("PUMP") and int(cmd.split()[1]) > config.PUMP_MAX_MS:
         raise HTTPException(400, f"Pump run capped at {config.PUMP_MAX_MS} ms")
     sent = bridge.send(cmd)
-    note = "sent to Uno" if sent else ("simulated, no Uno connected" if config.SIMULATE else "NOT sent, Uno offline")
+    note = "sent to Uno" if sent else "NOT sent, Uno offline"
     log("command", f"{cmd} by {by}: {note}")
     return {"cmd": cmd, "sent": sent, "note": note}
 
@@ -154,33 +150,13 @@ def watchdog():
         time.sleep(5)
 
 
-def simulator():
-    """Fake readings (marked as simulated) so we can demo without the hardware."""
-    t0 = time.time()
-    while True:
-        smoke = time.time() < sim["smoke_until"]
-        drift = 15 * random.random()
-        gas = int(1150 + drift + random.gauss(0, 12) + (random.uniform(700, 1100) if smoke else 0))
-        process("ESP32_MQ2_01", "simulated",
-                {"gas_raw": gas, "gas_voltage": round(gas / 4095 * 3.3, 3), "rssi": random.randint(-70, -55),
-                 "uptime_s": int(time.time() - t0)})
-        if not bridge.connected:
-            process("UNO_PANEL", "simulated",
-                    {"temperature": round(24 + random.gauss(0, .3) + (9 if smoke else 0), 1),
-                     "humidity": round(52 + random.gauss(0, 1) - (25 if smoke else 0)),
-                     "lm35_c": round(25 + random.gauss(0, .4), 1), "light_raw": 600 + random.randint(-15, 15)})
-        time.sleep(2)
-
-
 def startup():
     db.conn()
-    log("system", f"forest-i started (simulate={config.SIMULATE}, serial={config.SERIAL_PORT})")
+    log("system", f"forest-i started (serial={config.SERIAL_PORT})")
     bridge.start()
     cam.start()
     public_data.start_refresher(log)
     threading.Thread(target=watchdog, daemon=True).start()
-    if config.SIMULATE:
-        threading.Thread(target=simulator, daemon=True).start()
 
 
 # ---------- API ----------
@@ -244,17 +220,6 @@ def post_command(c: CommandIn):
     return command(c.cmd.strip().upper())
 
 
-@app.post("/api/demo/smoke")
-def demo_smoke():
-    if not config.SIMULATE:
-        raise HTTPException(400, "Only available in simulation mode")
-    sim["smoke_until"] = time.time() + 20
-    log("demo", "Simulated smoke event injected for 20 s (demo data)")
-    trial("start", "simulated smoke")
-    threading.Timer(20, trial, ("stop", "simulated smoke")).start()
-    return {"ok": True}
-
-
 class TrialIn(BaseModel):
     action: str = Field(pattern="^(start|stop)$")
 
@@ -291,7 +256,7 @@ def status():
     for row in s:  # devices send every 2 s, so this is how many we expected
         span = max(row["last"] - row["first"], 1)
         row["delivery_pct"] = round(min(100, 100 * row["n"] / (span / 2 + 1)), 1)
-    return {"uptime_s": int(now - STARTED), "simulate": config.SIMULATE,
+    return {"uptime_s": int(now - STARTED),
             "serial": {"connected": bridge.connected, "port": bridge.port},
             "camera": {"ok": cam.ok, "error": cam.error, "flame_frac": round(cam.flame_frac, 4)},
             "open_alerts": db.open_alert_count(), "auto_pump": config.AUTO_PUMP,

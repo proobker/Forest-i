@@ -30,21 +30,16 @@ Every alert means **"go and check"**, not "fire confirmed". forest-i is meant to
 | `firmware/uno_control_panel/` | Uno sketch: DHT11, LM35, LDR, buttons, LEDs, buzzer, pump driver pin |
 | `tests/` | Tests for the risk score, gas spike check and smoke-test scoring |
 
-## Quick start (laptop, no hardware)
+## Quick start (laptop)
 
 ```bash
 pip install -r requirements.txt
 cd backend
-FI_SIMULATE=1 FI_CAMERA=-1 uvicorn main:app --port 8000
+uvicorn main:app --port 8000
 ```
 
-Open http://localhost:8000. Readings are fake and marked **Demo data**. Wait about a minute for the gas baseline to settle, then press **Simulate smoke** in the left panel.
-
-On Windows PowerShell:
-
-```powershell
-$env:FI_SIMULATE="1"; $env:FI_CAMERA="-1"; cd backend; python -m uvicorn main:app --port 8000
-```
+Open http://localhost:8000. Everything on the dashboard is real data: NASA hotspots, Open-Meteo weather, Sentinel-2 results
+and the readings from the Uno if it is plugged in. With no Uno the sensor card simply stays empty.
 
 ## Raspberry Pi setup
 
@@ -67,7 +62,9 @@ To start on boot, copy `deploy/forest-i.service` to `/etc/systemd/system/` and r
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FI_SIMULATE` | `0` | `1` = fake readings for a demo without hardware |
+| `FI_NODE_LAT` / `FI_NODE_LON` | pilot centre | Where the sensor node really is, for the map |
+| `FI_AI_URL` / `FI_AI_MODEL` / `FI_AI_KEY` | Pollinations, no key | Free AI that writes the situation report |
+| `FI_WHATSAPP_TO` | empty | Number the report goes to, e.g. `9779812345678` |
 | `FI_SERIAL_PORT` | `auto` | Uno port, e.g. `/dev/ttyACM0`. `none` turns it off |
 | `FI_CAMERA` | `0` | Webcam index. `-1` turns it off |
 | `FI_FIRMS_MAP_KEY` | empty | Free FIRMS key, only needed for older hotspot dates |
@@ -145,7 +142,7 @@ Use **Start test / End test** in the control panel around each controlled smoke 
 
 We do not claim an accuracy number. There is no labelled test set yet.
 
-## Demo script (5 minutes)
+## Presentation script (5 minutes)
 
 1. Open the dashboard. Point out the pilot area, the Nepal hotspot layer and the fire-weather risk card with its reasons.
 2. Turn on **Before / after swipe** and drag the line across the pilot area. Click a red patch to show its area and dates.
@@ -163,7 +160,7 @@ We do not claim an accuracy number. There is no labelled test set yet.
 - A FIRMS hotspot is a heat signal, not a confirmed fire. Satellites miss fires under cloud or between passes.
 - The MQ-2 is not calibrated and reacts to many gases. Its values are ADC counts and volts, not ppm.
 - The camera check only looks at colour.
-- The pump is a tabletop demo, not a firefighting system.
+- The pump is a small tabletop pump, not a firefighting system.
 
 ## Data sources
 

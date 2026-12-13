@@ -166,8 +166,8 @@ function drawPilot(p) {
   layers.radius.clearLayers();
   L.circle([p.lat, p.lon], { radius: 30000, color: "#FFFFFF", weight: 1, dashArray: "3 5", fillOpacity: .04 }).addTo(layers.radius);
   layers.node.clearLayers();
-  nodeMarker = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: '<div class="node-marker" id="node-dot"></div>', iconSize: [18, 18] }) })
-    .bindPopup("<b>Demo sensor node</b><br>ESP32 MQ-2 + Uno shield.<br>Watches a tabletop forest model. This map position is only for show.")
+  nodeMarker = L.marker(p.node || [p.lat, p.lon], { icon: L.divIcon({ className: "", html: '<div class="node-marker" id="node-dot"></div>', iconSize: [18, 18] }) })
+    .bindPopup("<b>Sensor node</b><br>Uno shield: DHT11, light, MQ-2 gas.<br>Live readings in the Statistics panel.")
     .addTo(layers.node);
 }
 function zoomPilot() {
@@ -572,9 +572,8 @@ async function loadSensors() {
   state.sensors = list;
   $("#cnt-nodes").textContent = list.length ? `${list.filter((d) => d.online).length}/${list.length}` : "";
   if (!list.length) { $("#sensor-meta").textContent = "No readings yet"; return; }
-  const sim = list.some((d) => d.source === "simulated");
   $("#sensor-meta").innerHTML = list.map((d) =>
-    `${esc(d.device_id)} <span class="chip ${d.source === "simulated" ? "sim" : "live"}">${d.source === "simulated" ? "demo data" : d.online ? "live" : "offline"}</span>`).join(" ");
+    `${esc(d.device_id)} <span class="chip live">${d.online ? "live" : "offline"}</span>`).join(" ");
   const rows = [];
   for (const d of list) {
     rows.push([`${d.device_id}`, d.online ? `updated ${fmtAgo(d.ts)}` : `OFFLINE · ${fmtAgo(d.ts)}`, !d.online]);
@@ -587,17 +586,14 @@ async function loadSensors() {
   kv("#sensor-table", rows);
   const gasDev = list.find((d) => d.gas_raw !== undefined);
   if (gasDev) gasChart(await api(`/api/history?device_id=${encodeURIComponent(gasDev.device_id)}&minutes=10`));
-  if (sim) $("#demo-badge").hidden = false;
 }
 
 function renderStatus(s) {
   state.system = s;
-  $("#demo-badge").hidden = !s.simulate;
-  $("#sim-controls").hidden = !s.simulate;
   const up = s.uptime_s;
   const rows = [
     ["Gateway uptime", `${Math.floor(up / 3600)} h ${Math.floor((up % 3600) / 60)} min`],
-    ["Uno serial link", s.serial.connected ? `connected (${s.serial.port})` : "not connected", !s.serial.connected && !s.simulate],
+    ["Uno serial link", s.serial.connected ? `connected (${s.serial.port})` : "not connected", !s.serial.connected],
     ["Camera", s.camera.ok ? `streaming · flame-colour ${(s.camera.flame_frac * 100).toFixed(1)}%` : s.camera.error || "off"],
     ["Open alerts", s.open_alerts, s.open_alerts > 0],
     ["Auto pump", s.auto_pump ? "on" : "off (manual only)"],
@@ -653,7 +649,7 @@ $$("[data-cmd]").forEach((b) => (b.onclick = () => sendCmd(b.dataset.cmd)));
 $("#btn-pump").onclick = async () => {
   const ms = +$("#pump-ms").value;
   const ok = await dialog("Run the sprinkler pump?",
-    `<p>The demo pump will run for <b>${ms / 1000} s</b> and then switch off by itself.</p>
+    `<p>The pump will run for <b>${ms / 1000} s</b> and then switch off by itself.</p>
      <p>Check the water tank and wiring are away from the electronics and someone is watching.</p>`, true);
   if (ok) sendCmd(`PUMP ${ms}`);
 };
@@ -663,9 +659,6 @@ async function trialCmd(action) {
 }
 $("#btn-trial-start").onclick = () => trialCmd("start");
 $("#btn-trial-stop").onclick = () => trialCmd("stop");
-$("#btn-smoke").onclick = async () => {
-  try { await post("/api/demo/smoke"); toast("Simulated smoke for 20 s (demo data)"); } catch (e) { toast(e.message, true); }
-};
 
 // ---------- card buttons ----------
 $$("[data-collapse]").forEach((b) => (b.onclick = () => b.closest(".card").classList.toggle("collapsed")));

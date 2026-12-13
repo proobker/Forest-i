@@ -97,10 +97,6 @@ header {
 .dot.on { background: #8BE08F; box-shadow: 0 0 0 2px rgba(139,224,143,.25); }
 .dot.alert { background: #FF6E5A; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(255,110,90,.0); opacity: .6; } }
-.demo-badge {
-  background: #FFF3C4; color: #6D5200; border-radius: var(--radius-sm); padding: 2px 6px;
-  font-size: var(--fs-caption); font-weight: 500; text-transform: uppercase; letter-spacing: .4px;
-}
 
 /* ---------- layout ---------- */
 main {
@@ -212,7 +208,6 @@ aside::-webkit-scrollbar-thumb { background: var(--color-scrollbar); border-radi
 }
 .chip svg { width: 12px; height: 12px; fill: var(--color-icon-muted); }
 .chip.live { border-color: #A5D6A7; color: var(--ok); }
-.chip.sim { border-color: #FFE082; color: #8D6E00; background: #FFFBEA; }
 .section-cap {
   padding: var(--space-3) var(--space-4) var(--space-2); font-size: var(--fs-caption); color: var(--color-text-muted);
   text-transform: uppercase; letter-spacing: .5px;
