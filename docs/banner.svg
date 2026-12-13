@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="forest-i, presented by ToT Thoughts of Trees">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B1D2E"/>
+      <stop offset="0.6" stop-color="#16384A"/>
+      <stop offset="1" stop-color="#1F4D3A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF9800" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FF5722" stop-opacity="0"/>
+    </radialGradient>
+    <path id="orbit" d="M -60 70 Q 600 -10 1260 70"/>
+    <g id="tree">
+      <rect x="-3" y="-6" width="6" height="14" fill="#3E2A1E"/>
+      <path d="M0 -58 L18 -26 L9 -26 L24 -4 L-24 -4 L-9 -26 L-18 -26 Z"/>
+    </g>
+  </defs>
+  <style>
+    .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
+    .s2 { animation-duration: 5s; animation-delay: -1.3s; }
+    .s3 { animation-duration: 3.6s; animation-delay: -2.1s; }
+    @keyframes sway { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.2s ease-out infinite; }
+    .p2 { animation-delay: -0.7s; } .p3 { animation-delay: -1.4s; }
+    @keyframes pulse { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+    .smoke { animation: rise 6s linear infinite; opacity: 0; }
+    .k2 { animation-delay: -2s; } .k3 { animation-delay: -4s; }
+    @keyframes rise { 0% { transform: translate(0,0) scale(0.6); opacity: 0; } 15% { opacity: .35; } 100% { transform: translate(30px,-120px) scale(2); opacity: 0; } }
+    .twinkle { animation: tw 3s ease-in-out infinite; } .t2 { animation-delay: -1s; } .t3 { animation-delay: -2s; }
+    @keyframes tw { 0%,100% { opacity: .2; } 50% { opacity: 1; } }
+    .fade { opacity: 0; animation: fadeUp 1.2s ease-out forwards; }
+    .d1 { animation-delay: .2s; } .d2 { animation-delay: .7s; } .d3 { animation-delay: 1.2s; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .scan { animation: scan 6s ease-in-out infinite; }
+    @keyframes scan { 0%,100% { opacity: 0; } 40%,60% { opacity: .5; } }
+    text { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  </style>
+
+  <rect width="1200" height="380" fill="url(#sky)"/>
+
+  <!-- stars -->
+  <g fill="#FFFFFF">
+    <circle class="twinkle" cx="90" cy="40" r="1.6"/><circle class="twinkle t2" cx="220" cy="90" r="1.2"/>
+    <circle class="twinkle t3" cx="380" cy="30" r="1.4"/><circle class="twinkle" cx="830" cy="45" r="1.3"/>
+    <circle class="twinkle t2" cx="980" cy="100" r="1.6"/><circle class="twinkle t3" cx="1120" cy="35" r="1.2"/>
+    <circle class="twinkle t2" cx="700" cy="20" r="1.1"/><circle class="twinkle" cx="520" cy="110" r="1"/>
+  </g>
+
+  <!-- satellite on orbit with a scan beam -->
+  <g>
+    <g>
+      <rect x="-7" y="-5" width="14" height="10" rx="2" fill="#E0E6EB"/>
+      <rect x="-27" y="-3" width="17" height="6" fill="#4F86C6"/>
+      <rect x="10" y="-3" width="17" height="6" fill="#4F86C6"/>
+      <path class="scan" d="M0 6 L-70 290 L70 290 Z" fill="#7FD3FF"/>
+      <animateMotion dur="14s" repeatCount="indefinite"><mpath href="#orbit"/></animateMotion>
+    </g>
+  </g>
+
+  <!-- hills -->
+  <path d="M0 300 Q150 230 320 270 T640 260 T960 250 T1200 270 V380 H0 Z" fill="#1B4332"/>
+  <path d="M0 330 Q200 280 420 315 T860 300 T1200 320 V380 H0 Z" fill="#163A2B"/>
+
+  <!-- back row of trees -->
+  <g fill="#2D6A4F">
+    <use href="#tree" class="sway s2" x="40" y="292"/><use href="#tree" class="sway" x="95" y="285"/>
+    <use href="#tree" class="sway s3" x="150" y="280"/><use href="#tree" class="sway s2" x="900" y="270"/>
+    <use href="#tree" class="sway" x="960" y="268"/><use href="#tree" class="sway s3" x="1020" y="272"/>
+    <use href="#tree" class="sway s2" x="1080" y="276"/><use href="#tree" class="sway" x="1140" y="282"/>
+  </g>
+  <!-- front row -->
+  <g fill="#40916C">
+    <use href="#tree" class="sway" x="20" y="345"/><use href="#tree" class="sway s3" x="70" y="340"/>
+    <use href="#tree" class="sway s2" x="125" y="338"/><use href="#tree" class="sway" x="185" y="342"/>
+    <use href="#tree" class="sway s3" x="245" y="336"/><use href="#tree" class="sway s2" x="935" y="330"/>
+    <use href="#tree" class="sway" x="995" y="332"/><use href="#tree" class="sway s3" x="1055" y="336"/>
+    <use href="#tree" class="sway s2" x="1115" y="340"/><use href="#tree" class="sway" x="1175" y="344"/>
+  </g>
+
+  <!-- hotspots with smoke -->
+  <g>
+    <circle cx="300" cy="300" r="26" fill="url(#glow)"/>
+    <circle class="pulse" cx="300" cy="300" r="8" fill="none" stroke="#FF9800" stroke-width="2"/>
+    <circle cx="300" cy="300" r="5" fill="#FF9800" stroke="#fff" stroke-width="1.5"/>
+    <circle class="smoke" cx="300" cy="285" r="9" fill="#B0BEC5"/><circle class="smoke k2" cx="300" cy="285" r="9" fill="#B0BEC5"/>
+
+    <circle cx="870" cy="285" r="22" fill="url(#glow)"/>
+    <circle class="pulse p2" cx="870" cy="285" r="7" fill="none" stroke="#D50000" stroke-width="2"/>
+    <circle cx="870" cy="285" r="4.5" fill="#D50000" stroke="#fff" stroke-width="1.5"/>
+    <circle class="smoke k3" cx="870" cy="272" r="8" fill="#B0BEC5"/>
+
+    <circle class="pulse p3" cx="1000" cy="320" r="6" fill="none" stroke="#FFEB3B" stroke-width="2"/>
+    <circle cx="1000" cy="320" r="4" fill="#FFEB3B" stroke="#fff" stroke-width="1.2"/>
+  </g>
+
+  <!-- sensor node: a little Uno with a blinking LED -->
+  <g transform="translate(200 352)">
+    <rect x="-22" y="-12" width="44" height="24" rx="3" fill="#0D47A1" stroke="#90CAF9" stroke-width="1"/>
+    <circle cx="12" cy="-4" r="3" fill="#2196F3"><animate attributeName="fill" values="#2196F3;#FF1744;#2196F3" dur="2s" repeatCount="indefinite"/></circle>
+    <path d="M22 0 Q60 -10 80 -40" fill="none" stroke="#90CAF9" stroke-width="1.2" stroke-dasharray="4 4">
+      <animate attributeName="stroke-dashoffset" values="16;0" dur="0.8s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <!-- title -->
+  <g text-anchor="middle">
+    <text class="fade d1" x="600" y="150" font-size="78" font-weight="700" fill="#FFFFFF" letter-spacing="1">forest-i</text>
+    <text class="fade d2" x="600" y="198" font-size="24" fill="#B7E4C7">Watching Nepal's forests from space and from the ground</text>
+    <g class="fade d3">
+      <rect x="430" y="222" width="340" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.12" stroke="#B7E4C7" stroke-opacity="0.6"/>
+      <text x="600" y="248" font-size="18" fill="#FFFFFF">presented by <tspan font-weight="700">ToT · Thoughts of Trees</tspan></text>
+    </g>
+  </g>
+</svg>

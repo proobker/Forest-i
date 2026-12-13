@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1210 150" width="1210" height="150" role="img" aria-label="forest-i in numbers">
+<style>
+  text { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .tile { opacity: 0; animation: pop .7s cubic-bezier(.2,.8,.2,1.2) forwards; transform-box: fill-box; transform-origin: center; }
+  @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.9); } to { opacity: 1; transform: none; } }
+  .bar { transform-box: fill-box; transform-origin: left; animation: grow 1.4s ease-out forwards; transform: scaleX(0); }
+  @keyframes grow { to { transform: scaleX(1); } }
+  .dot { animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+</style>
+<g class="tile" style="animation-delay:0.00s">
+  <rect x="5" y="8" width="188" height="132" rx="14" fill="#FFFFFF" stroke="#E0E0E0"/>
+  <rect class="bar" style="animation-delay:0.30s" x="5" y="8" width="188" height="6" rx="3" fill="#FF9800"/>
+  <circle class="dot" style="animation-delay:0.00s" cx="175" cy="30" r="5" fill="#FF9800"/>
+  <text x="21" y="66" font-size="28" font-weight="700" fill="#FF9800">216</text>
+  <text x="21" y="94" font-size="15" font-weight="600" fill="#263238">hotspots in Nepal</text>
+  <text x="21" y="116" font-size="12" fill="#78909C">last 7 days, NASA FIRMS</text>
+</g>
+<g class="tile" style="animation-delay:0.15s">
+  <rect x="207" y="8" width="188" height="132" rx="14" fill="#FFFFFF" stroke="#E0E0E0"/>
+  <rect class="bar" style="animation-delay:0.45s" x="207" y="8" width="188" height="6" rx="3" fill="#E64A19"/>
+  <circle class="dot" style="animation-delay:0.15s" cx="377" cy="30" r="5" fill="#E64A19"/>
+  <text x="223" y="66" font-size="28" font-weight="700" fill="#E64A19">1,347 ha</text>
+  <text x="223" y="94" font-size="15" font-weight="600" fill="#263238">candidate burn scars</text>
+  <text x="223" y="116" font-size="12" fill="#78909C">spring 2021, Sentinel-2</text>
+</g>
+<g class="tile" style="animation-delay:0.30s">
+  <rect x="409" y="8" width="188" height="132" rx="14" fill="#FFFFFF" stroke="#E0E0E0"/>
+  <rect class="bar" style="animation-delay:0.60s" x="409" y="8" width="188" height="6" rx="3" fill="#2D6A4F"/>
+  <circle class="dot" style="animation-delay:0.30s" cx="579" cy="30" r="5" fill="#2D6A4F"/>
+  <text x="425" y="66" font-size="28" font-weight="700" fill="#2D6A4F">22.6 ha</text>
+  <text x="425" y="94" font-size="15" font-weight="600" fill="#263238">possible forest loss</text>
+  <text x="425" y="116" font-size="12" fill="#78909C">2019 → 2025, same season</text>
+</g>
+<g class="tile" style="animation-delay:0.45s">
+  <rect x="611" y="8" width="188" height="132" rx="14" fill="#FFFFFF" stroke="#E0E0E0"/>
+  <rect class="bar" style="animation-delay:0.75s" x="611" y="8" width="188" height="6" rx="3" fill="#4F86C6"/>
+  <circle class="dot" style="animation-delay:0.45s" cx="781" cy="30" r="5" fill="#4F86C6"/>
+  <text x="627" y="66" font-size="28" font-weight="700" fill="#4F86C6">36,189 ha</text>
+  <text x="627" y="94" font-size="15" font-weight="600" fill="#263238">forest analysed</text>
+  <text x="627" y="116" font-size="12" fill="#78909C">Chure pilot area</text>
+</g>
+<g class="tile" style="animation-delay:0.60s">
+  <rect x="813" y="8" width="188" height="132" rx="14" fill="#FFFFFF" stroke="#E0E0E0"/>
+  <rect class="bar" style="animation-delay:0.90s" x="813" y="8" width="188" height="6" rx="3" fill="#7B1FA2"/>
+  <circle class="dot" style="animation-delay:0.60s" cx="983" cy="30" r="5" fill="#7B1FA2"/>
+  <text x="829" y="66" font-size="28" font-weight="700" fill="#7B1FA2">2 s</text>
+  <text x="829" y="94" font-size="15" font-weight="600" fill="#263238">sensor heartbeat</text>
+  <text x="829" y="116" font-size="12" fill="#78909C">Uno → Raspberry Pi</text>
+</g>
+<g class="tile" style="animation-delay:0.75s">
+  <rect x="1015" y="8" width="188" height="132" rx="14" fill="#FFFFFF" stroke="#E0E0E0"/>
+  <rect class="bar" style="animation-delay:1.05s" x="1015" y="8" width="188" height="6" rx="3" fill="#2E7D32"/>
+  <circle class="dot" style="animation-delay:0.75s" cx="1185" cy="30" r="5" fill="#2E7D32"/>
+  <text x="1031" y="66" font-size="28" font-weight="700" fill="#2E7D32">17 / 17</text>
+  <text x="1031" y="94" font-size="15" font-weight="600" fill="#263238">tests passing</text>
+  <text x="1031" y="116" font-size="12" fill="#78909C">pytest</text>
+</g>
+</svg>
