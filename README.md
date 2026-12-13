@@ -93,6 +93,16 @@ flowchart LR
 
 Everything below is the live system: real NASA data, real Sentinel-2 results, real sensor readings. **There is no demo mode.** We removed it on purpose.
 
+<div align="center">
+
+### 🎥 [Watch the 90-second demo video](docs/forest-i-demo.mp4)
+
+<a href="docs/forest-i-demo.mp4"><img src="docs/screenshots/demo-zoom.gif" alt="Demo video teaser: zooming from orbit to the burn scars" width="720"></a>
+
+<sub>From orbit to the burn scars, every card, the hardware and the AI report. All real data from the running system.</sub>
+
+</div>
+
 <table>
 <tr>
 <td width="50%" valign="top">
