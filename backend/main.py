@@ -6,6 +6,7 @@ Demo without hardware:  FI_SIMULATE=1 uvicorn main:app --port 8000
 import random
 import threading
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
@@ -24,7 +25,15 @@ from serial_bridge import SerialBridge, valid
 STARTED = time.time()
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 STALE_S = 30
-app = FastAPI(title="forest-i")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    startup()
+    yield
+
+
+app = FastAPI(title="forest-i", lifespan=lifespan)
 
 _lock = threading.Lock()
 baselines = {}            # device_id -> GasBaseline
@@ -147,7 +156,6 @@ def simulator():
         time.sleep(2)
 
 
-@app.on_event("startup")
 def startup():
     db.conn()
     log("system", f"forest-i started (simulate={config.SIMULATE}, serial={config.SERIAL_PORT})")
