@@ -103,9 +103,9 @@ def read_to_grid(href, resampling):
     Reading a smaller size lets GDAL use the file's built-in overviews, which is much less data.
     The connection sometimes drops, so we try a few times.
     """
-    for attempt in range(4):
+    for attempt in range(8):
         try:
-            with rasterio.open(href) as src:
+            with rasterio.open(pc.sign(href)) as src:
                 b = transform_bounds("EPSG:4326", src.crs, *BBOX, densify_pts=21)
                 win = window_from_bounds(*b, transform=src.transform).round_offsets().round_lengths()
                 win = win.intersection(Window(0, 0, src.width, src.height))
@@ -122,7 +122,7 @@ def read_to_grid(href, resampling):
             if isinstance(e, rasterio.errors.WindowError):  # tile doesn't touch our area
                 return np.zeros((H, W), dtype="uint16")
             print(f"    read failed ({e}), retry {attempt + 1}")
-            time.sleep(3)
+            time.sleep(5 * (attempt + 1))
     raise RuntimeError(f"could not read {href[:90]}")
 
 

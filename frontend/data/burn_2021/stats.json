@@ -1,0 +1,65 @@
+{
+ "id": "burn_2021",
+ "title": "Fire-season burn indicator, spring 2021",
+ "index": "dNBR",
+ "threshold": 0.27,
+ "note": "2021 was a record fire season in Nepal. Spring leaf fall also lowers NBR, so we remove the forest-wide median change and need a low NBR after. Treat results as candidate burn scars.",
+ "bbox": [
+  84.8,
+  27.38,
+  85.05,
+  27.55
+ ],
+ "pilot": "Chure foothills, Makwanpur\u2013Chitwan",
+ "before": {
+  "date": "2021-02-04",
+  "scenes": [
+   "S2B_MSIL2A_20210204T050009_R119_T45RTL_20210204T191409",
+   "S2B_MSIL2A_20210204T050009_R119_T45RUL_20210209T202735"
+  ],
+  "cloud_pct": 0.3,
+  "mean_index": 0.383
+ },
+ "after": {
+  "date": "2021-04-20",
+  "scenes": [
+   "S2A_MSIL2A_20210420T045651_R119_T45RTL_20210420T231309",
+   "S2A_MSIL2A_20210420T045651_R119_T45RUL_20210421T171534"
+  ],
+  "cloud_pct": 0.5,
+  "mean_index": 0.24
+ },
+ "tree_cover_ha": 36189,
+ "analysed_ha": 36188,
+ "flagged_ha": 1347.4,
+ "flagged_pct_of_analysed": 3.72,
+ "patches": 856,
+ "offset": 0.129,
+ "histogram": [
+  0,
+  0,
+  10,
+  50,
+  221,
+  821,
+  4602,
+  33494,
+  143222,
+  228973,
+  195332,
+  125307,
+  63463,
+  22348,
+  4273,
+  571,
+  76,
+  13,
+  8,
+  2
+ ],
+ "sources": [
+  "Copernicus Sentinel-2 L2A via Microsoft Planetary Computer",
+  "ESA WorldCover 2021 v200 (tree cover mask)"
+ ],
+ "generated": "2026-12-13"
+}

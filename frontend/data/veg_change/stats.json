@@ -1,0 +1,64 @@
+{
+ "id": "veg_change",
+ "title": "Vegetation change (post-monsoon, same season)",
+ "index": "NDVI",
+ "threshold": -0.2,
+ "note": "Same season compares like with like; drops can still be harvest, landslide, river shift or residual cloud.",
+ "bbox": [
+  84.8,
+  27.38,
+  85.05,
+  27.55
+ ],
+ "pilot": "Chure foothills, Makwanpur\u2013Chitwan",
+ "before": {
+  "date": "2019-11-12",
+  "scenes": [
+   "S2B_MSIL2A_20191112T050029_R119_T45RTL_20201003T154824",
+   "S2B_MSIL2A_20191112T050029_R119_T45RUL_20201003T154821"
+  ],
+  "cloud_pct": 4.5,
+  "mean_index": 0.75
+ },
+ "after": {
+  "date": "2025-10-16",
+  "scenes": [
+   "S2C_MSIL2A_20251016T045811_R119_T45RTL_20251016T101721",
+   "S2C_MSIL2A_20251016T045811_R119_T45RUL_20251016T101721"
+  ],
+  "cloud_pct": 0.0,
+  "mean_index": 0.84
+ },
+ "tree_cover_ha": 36189,
+ "analysed_ha": 34914,
+ "flagged_ha": 22.6,
+ "flagged_pct_of_analysed": 0.06,
+ "patches": 42,
+ "histogram": [
+  0,
+  0,
+  13,
+  39,
+  44,
+  144,
+  361,
+  1280,
+  4925,
+  39896,
+  480847,
+  207965,
+  34126,
+  12781,
+  6541,
+  3405,
+  1206,
+  240,
+  22,
+  0
+ ],
+ "sources": [
+  "Copernicus Sentinel-2 L2A via Microsoft Planetary Computer",
+  "ESA WorldCover 2021 v200 (tree cover mask)"
+ ],
+ "generated": "2026-12-13"
+}
