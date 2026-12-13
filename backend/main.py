@@ -115,10 +115,11 @@ def on_uno(msg):
         gas = msg.get("gas")
         data = {"temperature": msg.get("t"), "humidity": msg.get("h"), "light_raw": msg.get("ldr"),
                 "pump_on": msg.get("pump")}
-        if gas is not None and msg.get("gas_ok", 1) == 0:
-            # the reading is jumping around: a loose wire, not smoke. Don't feed it to the smoke check.
+        if gas is not None and (msg.get("gas_ok", 1) == 0 or gas == 0):
+            # jumping around = loose wire; stuck at 0 = no power or AO off. Neither is smoke, so skip the smoke check.
+            why = "is jumping around" if gas else "reads 0 (no power or AO wire off)"
             data["gas_wiring_fault"] = True
-            raise_alert(dev, "sensor", "low", "MQ-2 signal on A3 is jumping around. Check the MQ-2 wires (AO to A3, VCC to 5V, GND).",
+            raise_alert(dev, "sensor", "low", f"MQ-2 signal on A3 {why}. Check the MQ-2 wires (AO to A3, VCC to 5V, GND).",
                         dedupe_s=600)
         elif gas is not None:
             # MQ-2 on Uno A3: 10-bit reading of a 0-5 V signal

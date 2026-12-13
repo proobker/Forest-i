@@ -64,6 +64,8 @@ def test_loose_mq2_wire_gives_wiring_notice_not_smoke(client):
     reading = client.get("/api/sensors").json()[0]
     assert reading["gas_wiring_fault"] is True and "gas_raw" not in reading
     assert [a["kind"] for a in client.get("/api/alerts").json()] == ["sensor"]
+    main.on_uno({"dev": "UNO_PANEL", "gas": 0, "gas_ok": 1})  # stuck at 0: also a wiring fault
+    assert client.get("/api/sensors").json()[0]["gas_wiring_fault"] is True
 
 
 def test_report_without_ai_key_still_gives_forecast(client, monkeypatch):
