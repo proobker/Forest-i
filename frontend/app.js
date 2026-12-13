@@ -515,18 +515,27 @@ async function loadRisk() {
 }
 
 let lastAlertId = null;
+let ackedOpen = false;
 function renderAlerts(list) {
   state.alerts = list;
   const open = list.filter((a) => !a.acked_ts);
+  const acked = list.filter((a) => a.acked_ts);
   const hero = $("#status-hero");
   hero.classList.toggle("alert", open.length > 0);
   hero.innerHTML = open.length
     ? `<svg><use href="#i-warn"/></svg><div><b>${open.length} open alert${open.length > 1 ? "s" : ""}</b><small>${esc(open[0].message)}</small></div>`
     : `<svg><use href="#i-ok"/></svg><div><b data-i18n="allClear">${lang === "ne" ? NE.allClear : "All clear"}</b><small>No open alerts</small></div>`;
-  $("#alert-list").innerHTML = list.slice(0, 12).map((a) => `
+  const row = (a) => `
     <li class="${a.acked_ts ? "acked" : ""}"><span class="sev sev-${a.severity}"></span>
       <div class="body"><div class="meta">${fmtTime(a.ts)} · ${esc(a.source)} · ${esc(a.severity)}${a.acked_ts ? " · acknowledged" : ""}</div>${esc(a.message)}</div>
-      <span class="ack">${a.acked_ts ? "" : `<button class="btn flat" data-ack="${a.id}">Ack</button>`}<button class="btn flat" data-share="${a.id}" title="Copy a message for SMS or Viber">Share</button></span></li>`).join("") || '<li class="empty-note">No alerts yet</li>';
+      <span class="ack">${a.acked_ts ? "" : `<button class="btn flat" data-ack="${a.id}">Ack</button>`}<button class="btn flat" data-share="${a.id}" title="Copy a message for SMS or Viber">Share</button></span></li>`;
+  const openHtml = open.map(row).join("");
+  const ackedHtml = acked.length
+    ? `<details class="acked-group"${ackedOpen ? " open" : ""}><summary>Past acknowledged (${acked.length})</summary><ul class="alerts">${acked.slice(0, 12).map(row).join("")}</ul></details>`
+    : "";
+  $("#alert-list").innerHTML = (openHtml || (acked.length ? "" : '<li class="empty-note">No alerts yet</li>')) + ackedHtml;
+  const det = $("#alert-list .acked-group");
+  if (det) det.ontoggle = () => { ackedOpen = det.open; };
   $$("[data-ack]").forEach((b) => (b.onclick = () => ack(+b.dataset.ack)));
   $$("[data-share]").forEach((b) => (b.onclick = () => shareAlert(list.find((a) => a.id === +b.dataset.share))));
   const dot = $("#node-dot");
@@ -765,7 +774,7 @@ $("#btn-report").onclick = async () => {
   btn.textContent = "Writing…";
   try {
     const r = await api("/api/report", { method: "POST" });
-    $("#report-text").textContent = r.text;
+    $("#report-text").innerHTML = esc(r.text).replace(/\*([^*]+)\*/g, "<b>$1</b>");
     $("#report-text").hidden = false;
     $("#btn-whatsapp").href = r.whatsapp_url;
     $("#btn-whatsapp").hidden = false;
