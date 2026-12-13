@@ -1,6 +1,8 @@
 #!/bin/bash
 # Set up forest-i on a Raspberry Pi. Run from the project folder:  bash deploy/pi_setup.sh
 # Safe to run again: it skips what is already done.
+# The Uno is only flashed when you ask for it:  FLASH_UNO=1 bash deploy/pi_setup.sh
+# Settings for the server go in forest-i.env (see README), e.g. FI_SERIAL_PORT=none
 set -e
 cd "$(dirname "$0")/.."
 DIR=$(pwd)
@@ -17,6 +19,7 @@ echo "== python packages"
 echo "== serial port access"
 sudo usermod -aG dialout,video "$USER"
 
+if [ "$FLASH_UNO" = "1" ]; then
 echo "== arduino-cli"
 if ! command -v arduino-cli >/dev/null && [ ! -x "$HOME/bin/arduino-cli" ]; then
   mkdir -p "$HOME/bin"
@@ -36,6 +39,9 @@ if [ -n "$PORT" ]; then
 else
   echo "No Uno found on USB, skipping flash"
 fi
+fi
+
+[ -f forest-i.env ] || echo "FI_SERIAL_PORT=auto" > forest-i.env
 
 echo "== start on boot"
 sudo tee /etc/systemd/system/forest-i.service >/dev/null <<EOF
@@ -47,6 +53,7 @@ Wants=network-online.target
 [Service]
 User=$USER
 WorkingDirectory=$DIR/backend
+EnvironmentFile=-$DIR/forest-i.env
 ExecStart=$DIR/.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000
 Restart=always
 RestartSec=5
