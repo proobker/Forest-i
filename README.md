@@ -98,7 +98,7 @@ Everything below is the live system: real NASA data, real Sentinel-2 results, re
 
 <div align="center">
 
-### 🎥 [Watch the 90-second demo video](docs/forest-i-demo.mp4)
+### 🎥 [Watch the 90-second demo video](docs/forest-i-demo.mp4) · [Full 3-minute feature tour](docs/forest-i-demo-3min.mp4)
 
 <a href="docs/forest-i-demo.mp4"><img src="docs/screenshots/demo-zoom.gif" alt="Demo video teaser: zooming from orbit to the burn scars" width="720"></a>
 
