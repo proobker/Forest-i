@@ -48,6 +48,8 @@ $env:FI_SIMULATE="1"; $env:FI_CAMERA="-1"; cd backend; python -m uvicorn main:ap
 
 ## Raspberry Pi setup
 
+Use **Raspberry Pi OS 64-bit** (the Pi 3 supports it). FastAPI needs pydantic-core, which has ready-made wheels for 64-bit ARM but may try to compile with Rust on the 32-bit OS.
+
 ```bash
 sudo apt update
 sudo apt install -y python3-opencv python3-pip
