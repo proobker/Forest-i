@@ -1,0 +1,62 @@
+#!/bin/bash
+# Set up forest-i on a Raspberry Pi. Run from the project folder:  bash deploy/pi_setup.sh
+# Safe to run again: it skips what is already done.
+set -e
+cd "$(dirname "$0")/.."
+DIR=$(pwd)
+
+echo "== system packages"
+sudo apt-get update -qq
+sudo apt-get install -y -qq python3-opencv python3-serial python3-pip python3-venv curl
+
+echo "== python packages"
+# use the apt OpenCV and pyserial inside the venv
+[ -d .venv ] || python3 -m venv --system-site-packages .venv
+.venv/bin/pip install -q fastapi uvicorn
+
+echo "== serial port access"
+sudo usermod -aG dialout,video "$USER"
+
+echo "== arduino-cli"
+if ! command -v arduino-cli >/dev/null && [ ! -x "$HOME/bin/arduino-cli" ]; then
+  mkdir -p "$HOME/bin"
+  curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/bin" sh
+fi
+export PATH="$HOME/bin:$PATH"
+arduino-cli core update-index >/dev/null
+arduino-cli core list | grep -q arduino:avr || arduino-cli core install arduino:avr
+arduino-cli lib list | grep -q "DHT sensor library" || arduino-cli lib install "DHT sensor library" "Adafruit Unified Sensor"
+
+echo "== flash the Uno"
+PORT=$(ls /dev/ttyACM* /dev/ttyUSB* 2>/dev/null | head -1 || true)
+if [ -n "$PORT" ]; then
+  sudo systemctl stop forest-i 2>/dev/null || true   # free the port
+  arduino-cli compile -b arduino:avr:uno firmware/uno_control_panel
+  arduino-cli upload -b arduino:avr:uno -p "$PORT" firmware/uno_control_panel
+else
+  echo "No Uno found on USB, skipping flash"
+fi
+
+echo "== start on boot"
+sudo tee /etc/systemd/system/forest-i.service >/dev/null <<EOF
+[Unit]
+Description=forest-i gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$USER
+WorkingDirectory=$DIR/backend
+ExecStart=$DIR/.venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now forest-i
+sudo systemctl restart forest-i
+sleep 3
+systemctl --no-pager status forest-i | head -5
+echo "Dashboard: http://$(hostname -I | awk '{print $1}'):8000"
