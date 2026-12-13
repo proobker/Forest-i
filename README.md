@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.svg" alt="forest-i logo" width="140">
+
 <img src="docs/banner.svg" alt="forest-i, presented by ToT · Thoughts of Trees" width="100%">
 
 **A forest watch for Nepal that looks down from space, listens on the ground, and texts the rangers.**

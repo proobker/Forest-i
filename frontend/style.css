@@ -58,11 +58,7 @@ header {
   display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-3);
 }
 .logo { display: flex; align-items: center; gap: var(--space-2); color: inherit; text-decoration: none; }
-.logo .emblem {
-  width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.18);
-  display: grid; place-items: center;
-}
-.logo .emblem svg { width: 17px; height: 17px; fill: #fff; }
+.logo .emblem { width: 27px; height: 28px; border-radius: 7px; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
 .logo .word { line-height: 1.05; }
 .logo .word b { display: block; font-size: 14px; font-weight: 500; letter-spacing: .3px; }
 .logo .word span { font-size: 9px; text-transform: uppercase; letter-spacing: .8px; opacity: .85; }
