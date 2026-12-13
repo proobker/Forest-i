@@ -101,11 +101,13 @@ def hotspots(start_date=None, days=None):
 def refresh_hotspots():
     """The FIRMS files are big and slow, so we download them in the background and save a copy."""
     pts, errors = [], []
+    old = (_latest["data"] or {}).get("points", [])
     for sat, url in FIRMS_FEEDS.items():
         try:
             pts += _parse_firms(_get(url, 1500), sat, config.NEPAL_BBOX)
         except Exception as e:
             errors.append(f"{sat}: {e}")
+            pts += [p for p in old if p["satellite"] == sat]  # keep the last good copy of this satellite
     if errors and not pts:
         raise RuntimeError("; ".join(errors))
     data = {"source": "NASA FIRMS VIIRS 375 m NRT", "range": "last 7 days", "points": pts,

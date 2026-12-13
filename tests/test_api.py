@@ -82,3 +82,9 @@ def test_report_without_ai_key_still_gives_forecast(client, monkeypatch):
     text, by = report.ai_report(facts)
     assert by.startswith("rules") and "Fire risk now: *High*" in text
     assert report.whatsapp_link(text).startswith("https://wa.me/9779800000000?text=")
+
+
+def test_hot_and_dry_reading_raises_alerts(client):
+    client.post("/api/sensor", json={"device_id": "UNO_PANEL", "temperature": 50, "humidity": 10})
+    kinds = sorted(a["kind"] for a in client.get("/api/alerts").json())
+    assert kinds == ["humidity", "temp"]

@@ -87,10 +87,10 @@ def process(device_id, source, data):
             command(f"PUMP 3000", "auto")
     t = data.get("temperature")
     if t is not None and t >= config.TEMP_HIGH_C:
-        raise_alert(device_id, "temp", "medium", f"Temperature {t:.1f}°C ≥ {config.TEMP_HIGH_C}°C{tag}")
+        raise_alert(device_id, "temp", "medium", f"Temperature {t:.1f}°C ≥ {config.TEMP_HIGH_C}°C")
     h = data.get("humidity")
     if h is not None and h <= config.HUMIDITY_LOW:
-        raise_alert(device_id, "humidity", "low", f"Humidity {h:.0f}% ≤ {config.HUMIDITY_LOW}%, dry conditions{tag}")
+        raise_alert(device_id, "humidity", "low", f"Humidity {h:.0f}% ≤ {config.HUMIDITY_LOW}%, dry conditions")
     return data
 
 

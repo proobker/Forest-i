@@ -92,9 +92,9 @@ const INFO = {
     <li><b>Wind</b>: 8 points from 12 km/h, 15 points from 25 km/h.</li>
     <li><b>Hotspots</b>: 5 points per VIIRS hotspot within 30 km in the last 7 days, up to 20.</li></ul>
     <p>Weather: Open-Meteo. Hotspots: NASA FIRMS.</p>`,
-  sensors: `<p>The ESP32 reads the MQ-2 through a voltage divider and posts every 2 s over Wi-Fi. The Uno sends DHT11, LM35 and light readings over USB.</p>
-    <p>The gateway learns a running baseline for the gas reading. It flags a reading that is far above normal (z ≥ 4) and at least 25% higher. It ignores the first minute while the heater warms up, and does not update the baseline during a spike.</p>
-    <p>Gas values are raw ADC counts and volts at the ESP32 pin, not ppm.</p>`,
+  sensors: `<p>The Arduino Uno shield sends a reading every 2 s over USB: DHT11 temperature and humidity, light level, and the MQ-2 gas sensor on A3 (average of 16 reads). An optional ESP32 node can post MQ-2 readings over Wi-Fi too.</p>
+    <p>The gateway learns a running baseline for the gas reading. It flags a reading that is far above normal (z ≥ 4) and at least 25% higher. It ignores the first 4 minutes while the heater warms up, and does not update the baseline during a spike.</p>
+    <p>If the MQ-2 reading jumps around, the wire is loose: the card shows "check A3 wire" and smoke checks pause. Gas values are raw ADC counts and volts, not ppm.</p>`,
   camera: `<p>A USB webcam on the Raspberry Pi watches the tabletop forest model. The gateway also measures how much of the frame is flame coloured. This is a rough colour check that orange objects can fool, so it only raises a "please look" alert.</p>
     <p>If the Pi has no camera you can use this device's camera instead.</p>`,
   hotspots: `<p>NASA FIRMS near-real-time VIIRS 375 m hotspots for Nepal from the last 7 days (S-NPP, NOAA-20 and NOAA-21). Each point is a heat signal seen by a satellite. It needs checking. Clouds and timing mean some fires are missed.</p>`,

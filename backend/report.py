@@ -88,15 +88,18 @@ def ai_report(facts):
     """Returns (text, who wrote it). Falls back to the plain report if the AI can't be used."""
     if not config.AI_URL:
         return plain_report(facts), "rules (AI turned off)"
-    body = json.dumps({"model": config.AI_MODEL, "messages": [
+    req_body = {"model": config.AI_MODEL, "messages": [
         {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": json.dumps(facts, ensure_ascii=False)}]}).encode()
+        {"role": "user", "content": json.dumps(facts, ensure_ascii=False)}]}
+    if config.AI_EFFORT:
+        req_body["reasoning_effort"] = config.AI_EFFORT
+    body = json.dumps(req_body).encode()
     headers = {"Content-Type": "application/json", "User-Agent": "forest-i/0.1"}
     if config.AI_KEY:
         headers["Authorization"] = f"Bearer {config.AI_KEY}"
     try:
         req = urllib.request.Request(config.AI_URL, body, headers)
-        with urllib.request.urlopen(req, timeout=90) as r:
+        with urllib.request.urlopen(req, timeout=120) as r:
             text = json.loads(r.read())["choices"][0]["message"]["content"].strip()
     except Exception as e:
         return plain_report(facts), f"rules (AI unavailable: {e})"

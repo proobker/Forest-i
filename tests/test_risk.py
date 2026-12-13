@@ -59,3 +59,18 @@ def test_nepal_border_filter():
     import public_data
     assert public_data.in_nepal(85.324, 27.7172)       # Kathmandu
     assert not public_data.in_nepal(80.909, 27.917)    # Lakhimpur, India (inside the bbox)
+
+
+def test_failed_firms_feed_keeps_last_points(monkeypatch, tmp_path):
+    import public_data
+    monkeypatch.setattr(public_data, "SNAPSHOT", tmp_path / "h.json")
+    old = [{"satellite": "VIIRS NOAA-21", "lat": 27.5, "lon": 85.0}]
+    monkeypatch.setattr(public_data, "_latest", {"data": {"points": old}})
+
+    def fake_get(url, ttl):  # only the NOAA-20 (J1) file downloads, and it has no Nepal points
+        if "J1" in url:
+            return ""
+        raise OSError("timeout")
+    monkeypatch.setattr(public_data, "_get", fake_get)
+    monkeypatch.setattr(public_data, "_parse_firms", lambda body, sat, bbox: [])
+    assert public_data.refresh_hotspots()["points"] == old
