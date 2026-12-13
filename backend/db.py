@@ -1,4 +1,4 @@
-"""SQLite storage for readings, alerts and events. stdlib only so it runs on a Pi 3."""
+"""Saves readings, alerts and events in SQLite (built into Python, fine for a Pi 3)."""
 import json
 import sqlite3
 import threading
@@ -56,7 +56,7 @@ def history(device_id, since):
 
 
 def add_alert(source, kind, severity, message, dedupe_s=60):
-    """Insert unless an unacknowledged alert of the same source/kind is newer than dedupe_s."""
+    """Add an alert, but skip it if the same one is already open from the last minute."""
     with _lock:
         c = conn()
         dup = c.execute("SELECT id FROM alerts WHERE source=? AND kind=? AND acked_ts IS NULL AND ts>?",
@@ -78,7 +78,7 @@ def open_alert_count():
 
 
 def ack_alert(alert_id=None):
-    """Ack one alert, or all open ones when alert_id is None. Returns rows changed."""
+    """Acknowledge one alert, or all open ones if no id is given."""
     with _lock:
         if alert_id is None:
             cur = conn().execute("UPDATE alerts SET acked_ts=? WHERE acked_ts IS NULL", (time.time(),))
@@ -100,7 +100,7 @@ def events(limit=40):
 
 
 def stats(since):
-    """Message counts per device since a time — used for delivery/uptime metrics."""
+    """How many messages each device sent since a time. Used for the delivery numbers."""
     rows = conn().execute("""SELECT device_id, source, COUNT(*) n, MIN(ts) first, MAX(ts) last
         FROM readings WHERE ts>=? GROUP BY device_id, source""", (since,)).fetchall()
     return [dict(r) for r in rows]

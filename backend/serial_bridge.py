@@ -1,8 +1,9 @@
-"""USB serial link to the Arduino Uno control panel.
+"""Talks to the Arduino Uno over USB serial.
 
-Uno -> Pi: one JSON object per line, e.g. {"dev":"UNO_PANEL","t":24.1,"h":55,"lm35":25.3,"ldr":612,"sw1":0,"sw2":0}
-           or events {"evt":"sw1"} / {"evt":"pump_off"}.
-Pi -> Uno: plain text commands, see COMMANDS.
+The Uno sends one JSON line at a time, for example
+  {"dev":"UNO_PANEL","t":24.1,"h":55,"lm35":25.3,"ldr":612,"pump":0}
+or a button event like {"evt":"sw1"}.
+We send back short text commands (see COMMANDS).
 """
 import json
 import re
@@ -12,19 +13,19 @@ import time
 try:
     import serial
     from serial.tools import list_ports
-except ImportError:  # backend still runs without pyserial (simulator / ESP32 only)
+except ImportError:  # still works without pyserial, just no Uno
     serial = None
 
-# Whitelist: only these command shapes are ever written to the board.
+# only these commands are ever sent to the board
 COMMANDS = {
     "ALERT": re.compile(r"^ALERT [01]$"),
-    "PUMP": re.compile(r"^PUMP (\d{1,5})$"),     # run ms; firmware caps at 10000
+    "PUMP": re.compile(r"^PUMP (\d{1,5})$"),     # milliseconds, the Uno also stops at 10 s
     "STOP": re.compile(r"^STOP$"),
     "BUZZ": re.compile(r"^BUZZ (\d{1,4})$"),     # ms
     "RGB": re.compile(r"^RGB [RGBYO]$"),         # red/green/blue/yellow/off
     "PING": re.compile(r"^PING$"),
 }
-ARDUINO_VIDS = {0x2341, 0x2A03, 0x1A86, 0x0403, 0x10C4}  # Arduino, clones CH340, FTDI, CP210x
+ARDUINO_VIDS = {0x2341, 0x2A03, 0x1A86, 0x0403, 0x10C4}  # Arduino and common clone USB chips
 
 
 def valid(cmd):
@@ -74,7 +75,7 @@ class SerialBridge:
                         continue
                     self.last_rx = time.time()
                     self.on_message(msg)
-            except Exception as e:  # unplugged, permission, etc. — keep retrying
+            except Exception as e:  # unplugged etc, try again
                 if self.ser is not None:
                     self.log("serial", f"Uno link lost: {e}")
                 try:

@@ -1,6 +1,6 @@
-"""NASA FIRMS hotspots + Open-Meteo weather, cached so the Pi does not hammer the APIs.
+"""Fire hotspots from NASA FIRMS and weather from Open-Meteo, with a small cache.
 
-FIRMS: the public 7-day VIIRS South Asia CSVs need no key. Historical ranges need a free MAP_KEY.
+The 7-day FIRMS files don't need a key. Older dates need a free FIRMS MAP_KEY.
 """
 import csv
 import io
@@ -50,7 +50,7 @@ def _parse_firms(text, satellite, bbox):
 
 
 def hotspots(start_date=None, days=None):
-    """Nepal hotspots. Default: last 7 days (no key). With MAP_KEY + start_date: historical archive."""
+    """Hotspots inside Nepal. Last 7 days by default, or an older range if we have a MAP_KEY."""
     bbox = config.NEPAL_BBOX
     if start_date and config.FIRMS_MAP_KEY:
         area = ",".join(map(str, bbox))
@@ -67,7 +67,7 @@ def hotspots(start_date=None, days=None):
 
 
 def refresh_hotspots():
-    """The South Asia CSVs are MBs and slow, so fetch in the background and keep a disk snapshot."""
+    """The FIRMS files are big and slow, so we download them in the background and save a copy."""
     pts, errors = [], []
     for sat, url in FIRMS_FEEDS.items():
         try:
@@ -87,7 +87,7 @@ def refresh_hotspots():
 def start_refresher(log):
     def loop():
         while True:
-            try:  # warm the weather cache so /api/risk answers instantly
+            try:  # fill the weather cache so the risk card loads fast
                 weather(config.PILOT["lat"], config.PILOT["lon"])
             except Exception as e:
                 log("data", f"Open-Meteo fetch failed: {e}")

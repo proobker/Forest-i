@@ -5,7 +5,7 @@
 // Pi -> Uno commands (one per line):   ALERT 0|1   PUMP <ms>   STOP   BUZZ <ms>   RGB R|G|B|Y|O   PING
 //
 // SW1 = acknowledge alerts (field team saw it).  SW2 = "fire observed" human report.
-// D7 drives a MOSFET/relay DRIVER for the pump — never the pump directly. Pump runs are capped here
+// D7 goes to a MOSFET or relay driver for the pump, never straight to the pump. Pump runs are capped here
 // as well as on the Pi, and always switch off on their own.
 //
 // Library: "DHT sensor library" by Adafruit (Library Manager).

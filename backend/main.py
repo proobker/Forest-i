@@ -1,4 +1,4 @@
-"""forest-i gateway: FastAPI on the Raspberry Pi.
+"""forest-i gateway server for the Raspberry Pi.
 
 Run:  uvicorn main:app --host 0.0.0.0 --port 8000      (from the backend/ folder)
 Demo without hardware:  FI_SIMULATE=1 uvicorn main:app --port 8000
@@ -51,7 +51,7 @@ def raise_alert(source, kind, severity, message):
 
 
 def sync_alert_outputs():
-    """Mirror 'any open alert' onto the Uno LEDs/buzzer, only sending on change."""
+    """Turn the Uno alert lights and buzzer on while any alert is open."""
     global alert_output_on
     on = db.open_alert_count() > 0
     if on != alert_output_on:
@@ -76,7 +76,7 @@ def process(device_id, source, data):
     if data.get("gas_anomaly"):
         raise_alert(device_id, "gas", "high",
                     f"MQ-2 reading {data['gas_raw']} is {data['gas_rise_pct']}% above baseline "
-                    f"{data['gas_baseline']} (z={data['gas_z']}) — possible smoke, verify on camera{tag}")
+                    f"{data['gas_baseline']} (z={data['gas_z']}), possible smoke, verify on camera{tag}")
         if config.AUTO_PUMP:
             command(f"PUMP 3000", "auto")
     t = data.get("temperature")
@@ -84,7 +84,7 @@ def process(device_id, source, data):
         raise_alert(device_id, "temp", "medium", f"Temperature {t:.1f}°C ≥ {config.TEMP_HIGH_C}°C{tag}")
     h = data.get("humidity")
     if h is not None and h <= config.HUMIDITY_LOW:
-        raise_alert(device_id, "humidity", "low", f"Humidity {h:.0f}% ≤ {config.HUMIDITY_LOW}% — dry conditions{tag}")
+        raise_alert(device_id, "humidity", "low", f"Humidity {h:.0f}% ≤ {config.HUMIDITY_LOW}%, dry conditions{tag}")
     return data
 
 
@@ -92,7 +92,7 @@ def on_uno(msg):
     evt = msg.get("evt")
     if evt == "sw1":
         n = db.ack_alert()
-        log("field", f"SW1 pressed on control panel — {n} alert(s) acknowledged")
+        log("field", f"SW1 pressed on control panel, {n} alert(s) acknowledged")
         sync_alert_outputs()
     elif evt == "sw2":
         raise_alert("UNO_PANEL", "field_report", "critical",
@@ -111,7 +111,7 @@ def command(cmd, by="dashboard"):
     if cmd.startswith("PUMP") and int(cmd.split()[1]) > config.PUMP_MAX_MS:
         raise HTTPException(400, f"Pump run capped at {config.PUMP_MAX_MS} ms")
     sent = bridge.send(cmd)
-    note = "sent to Uno" if sent else ("simulated — no Uno connected" if config.SIMULATE else "NOT sent — Uno offline")
+    note = "sent to Uno" if sent else ("simulated, no Uno connected" if config.SIMULATE else "NOT sent, Uno offline")
     log("command", f"{cmd} by {by}: {note}")
     return {"cmd": cmd, "sent": sent, "note": note}
 
@@ -125,12 +125,12 @@ def watchdog():
                 raise_alert(dev, "offline", "low", f"No data from {dev} for {int(now - ts)} s")
         if cam.ok and cam.flame_frac > 0.04:
             raise_alert("CAMERA", "flame_colour", "medium",
-                        f"{cam.flame_frac * 100:.1f}% of camera frame is flame-coloured — check the live view")
+                        f"{cam.flame_frac * 100:.1f}% of camera frame is flame-coloured, check the live view")
         time.sleep(5)
 
 
 def simulator():
-    """Labelled demo data so the dashboard can be shown without hardware."""
+    """Fake readings (marked as simulated) so we can demo without the hardware."""
     t0 = time.time()
     while True:
         smoke = time.time() < sim["smoke_until"]
@@ -233,7 +233,7 @@ def demo_smoke():
 def status():
     now = time.time()
     s = db.stats(now - 600)
-    for row in s:  # 2 s send interval -> expected messages in the observed window
+    for row in s:  # devices send every 2 s, so this is how many we expected
         span = max(row["last"] - row["first"], 1)
         row["delivery_pct"] = round(min(100, 100 * row["n"] / (span / 2 + 1)), 1)
     return {"uptime_s": int(now - STARTED), "simulate": config.SIMULATE,
@@ -263,7 +263,7 @@ def get_risk():
     hs, hs_err = hd["points"], ("FIRMS still loading" if hd.get("loading") else None)
     near = [h for h in hs if risk.haversine_km(p["lat"], p["lon"], h["lat"], h["lon"]) <= config.HOTSPOT_RADIUS_KM]
     cur = w["current"]
-    # past days only: the last daily entry is today (incomplete)
+    # skip today, it isn't over yet
     dry = risk.dry_days_from(w["daily"]["precipitation_sum"][:-1])
     out = risk.fire_weather_risk(cur["temperature_2m"], cur["relative_humidity_2m"], cur["wind_speed_10m"],
                                  dry, len(near))

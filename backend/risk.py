@@ -1,16 +1,16 @@
-"""Explainable analysis: gas anomaly detector and fire-weather risk index.
+"""Gas spike detection and a simple fire-weather risk score.
 
-Every score comes with the factors that produced it so the dashboard can show *why*.
-Nothing here is a calibrated fire detector; outputs are prompts for human verification.
+Each score keeps the reasons behind it so the dashboard can explain it.
+These are hints for a person to go and check, not a proper fire detector.
 """
 import math
 
 
 class GasBaseline:
-    """EWMA baseline + variance per sensor; flags readings far above the learned baseline.
+    """Keeps a running average of the gas reading and flags big jumps above it.
 
-    The MQ-2 heater needs minutes to settle, so the first `warmup` samples only train.
-    The baseline is frozen while a reading is anomalous so smoke is not "learned" as normal.
+    The MQ-2 needs time to heat up, so the first few readings are only used to learn.
+    We don't update the average during a spike, otherwise smoke would start to look normal.
     """
 
     def __init__(self, alpha=0.05, warmup=30, z_alert=4.0, min_rise=0.25):
@@ -25,7 +25,7 @@ class GasBaseline:
         z = (x - self.mean) / std
         rise = (x - self.mean) / self.mean if self.mean else 0.0
         warming = self.n < self.warmup
-        # Require both a statistical jump and a meaningful relative rise: avoids alerts on a flat, noise-free line.
+        # need a big jump AND at least a 25% rise, so tiny noise on a very flat signal doesn't trigger
         anomaly = (not warming) and z >= self.z_alert and rise >= self.min_rise
         if not anomaly:
             d = x - self.mean
@@ -37,16 +37,15 @@ class GasBaseline:
 
 
 def angstrom(temp_c, rh):
-    """Angström fire-danger index: I = RH/20 + (27 - T)/10. Lower = more dangerous.
+    """Angström index: RH/20 + (27 - T)/10. Lower means more fire danger.
 
-    Bands (Langholz/Schmidt 1990s usage): <2.0 very favourable for fire, 2.0-2.5 favourable,
-    2.5-4.0 unfavourable, >4.0 very unlikely.
+    Under 2.0 fire is very likely, 2.0-2.5 likely, 2.5-4.0 unlikely, over 4.0 very unlikely.
     """
     return rh / 20 + (27 - temp_c) / 10
 
 
 def fire_weather_risk(temp_c, rh, wind_kmh, dry_days, hotspots_near):
-    """0-100 landscape fire-weather indicator with per-factor points. Inputs from Open-Meteo + FIRMS."""
+    """Risk score from 0 to 100 for the pilot area, with the points each factor added."""
     factors = []
     a = angstrom(temp_c, rh)
     pts = 45 if a < 2.0 else 30 if a < 2.5 else 12 if a < 4.0 else 0
@@ -54,7 +53,7 @@ def fire_weather_risk(temp_c, rh, wind_kmh, dry_days, hotspots_near):
                     "why": f"RH {rh:.0f}% and {temp_c:.1f}°C give I={a:.2f} (lower is drier/hotter; <2.5 favours fire)"})
     pts = min(20, dry_days * 3)
     factors.append({"name": "Days without rain", "value": dry_days, "points": pts,
-                    "why": f"{dry_days} day(s) since ≥1 mm rain — fuels dry out"})
+                    "why": f"{dry_days} day(s) since ≥1 mm rain, fuels dry out"})
     pts = 15 if wind_kmh >= 25 else 8 if wind_kmh >= 12 else 0
     factors.append({"name": "Wind", "value": round(wind_kmh, 1), "points": pts,
                     "why": f"{wind_kmh:.0f} km/h wind; strong wind spreads fire"})
@@ -70,7 +69,7 @@ def level(score):
 
 
 def dry_days_from(daily_precip):
-    """Count trailing days (most recent last) with <1 mm rain."""
+    """How many days in a row (counting back from the latest) had less than 1 mm of rain."""
     n = 0
     for p in reversed(daily_precip):
         if p is None or p >= 1.0:

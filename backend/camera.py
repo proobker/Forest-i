@@ -1,7 +1,7 @@
-"""USB webcam via OpenCV: one capture thread, latest JPEG shared with every viewer.
+"""USB webcam using OpenCV. One thread grabs frames and every viewer gets the latest one.
 
-Also computes a crude "flame-coloured pixel" fraction per frame. shortcut: colour heuristic only,
-easily fooled by orange objects/lighting; replace with a trained detector once labelled frames exist.
+We also check how much of the picture is flame coloured. This is only a colour check and
+orange things can fool it. A trained model would be better once we have labelled photos.
 """
 import threading
 import time
@@ -49,7 +49,7 @@ class Camera:
                 ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
                 if ok:
                     self.jpeg, self.ts = buf.tobytes(), time.time()
-                time.sleep(0.08)  # ~12 fps is plenty and keeps a Pi 3 cool
+                time.sleep(0.08)  # about 12 fps, enough and easy on the Pi 3
             cap.release()
             time.sleep(2)
 
