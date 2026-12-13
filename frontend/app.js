@@ -23,7 +23,7 @@ async function api(path, opts) {
 const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
 
 // latest data for each card, also used by the download buttons
-const state = { alerts: [], risk: null, sensors: [], sat: null, hotspots: null, system: null, events: [] };
+const state = { alerts: [], risk: null, sensors: [], sat: null, hotspots: null, system: null, events: [], trials: null };
 
 // ---------- small i18n (English / Nepali) ----------
 const NE = {
@@ -530,6 +530,15 @@ function renderStatus(s) {
     ["Auto pump", s.auto_pump ? "on" : "off (manual only)"],
     ...s.devices_10min.map((d) => [`${d.device_id} delivery (10 min)`, `${d.delivery_pct}% · ${d.n} msgs`, d.delivery_pct < 90]),
   ];
+  const t = state.trials;
+  if (t && (t.trials.length || t.running)) {
+    rows.push(
+      ["Smoke tests run", `${t.trials.length}${t.running ? " (+1 running)" : ""}`],
+      ["Detected / missed", `${t.detected} / ${t.missed}`, t.missed > 0],
+      ["False alerts since first test", t.false_alerts, t.false_alerts > 0],
+      ["Alert delay (mean / max)", t.mean_delay_s == null ? "n/a" : `${t.mean_delay_s} s / ${t.max_delay_s} s`],
+    );
+  }
   kv("#sys-table", rows);
 }
 
@@ -542,7 +551,8 @@ function renderEvents(ev) {
 let online = false;
 async function tick() {
   try {
-    const [s, a, ev] = await Promise.all([api("/api/status"), api("/api/alerts"), api("/api/events")]);
+    const [s, a, ev, tr] = await Promise.all([api("/api/status"), api("/api/alerts"), api("/api/events"), api("/api/trial/report")]);
+    state.trials = tr;
     if (!pilot) { drawPilot(s.pilot); zoomPilot(); renderLegend(); }
     renderStatus(s);
     renderAlerts(a);
@@ -574,6 +584,12 @@ $("#btn-pump").onclick = async () => {
      <p>Check the water tank and wiring are away from the electronics and someone is watching.</p>`, true);
   if (ok) sendCmd(`PUMP ${ms}`);
 };
+async function trialCmd(action) {
+  try { await post("/api/trial", { action }); toast(action === "start" ? "Smoke test started" : "Smoke test ended"); } catch (e) { toast(e.message, true); }
+  tick();
+}
+$("#btn-trial-start").onclick = () => trialCmd("start");
+$("#btn-trial-stop").onclick = () => trialCmd("stop");
 $("#btn-smoke").onclick = async () => {
   try { await post("/api/demo/smoke"); toast("Simulated smoke for 20 s (demo data)"); } catch (e) { toast(e.message, true); }
 };

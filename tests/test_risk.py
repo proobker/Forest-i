@@ -40,3 +40,16 @@ def test_dry_days_and_distance():
     assert risk.dry_days_from([5, 0, 0.2, 0]) == 3
     assert risk.dry_days_from([0, 0, 2]) == 0
     assert 85 < risk.haversine_km(27.7172, 85.324, 27.5291, 84.3542) < 110  # Kathmandu–Bharatpur ~97 km
+
+
+def test_score_trials_counts_hits_misses_and_false_alerts():
+    windows = [(100, 130), (200, 230), (300, 330)]
+    alerts = [104, 106, 250, 500]   # 250 is inside the grace time of test 2, 500 is a false alert
+    r = risk.score_trials(windows, alerts, grace_s=30)
+    assert r["detected"] == 2 and r["missed"] == 1 and r["false_alerts"] == 1
+    assert r["trials"][0]["delay_s"] == 4 and r["max_delay_s"] == 50
+
+
+def test_score_trials_back_to_back_tests_do_not_share_an_alert():
+    r = risk.score_trials([(0, 100), (101, 120)], [101.5], grace_s=30)
+    assert [t["detected"] for t in r["trials"]] == [False, True]

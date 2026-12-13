@@ -104,3 +104,22 @@ def stats(since):
     rows = conn().execute("""SELECT device_id, source, COUNT(*) n, MIN(ts) first, MAX(ts) last
         FROM readings WHERE ts>=? GROUP BY device_id, source""", (since,)).fetchall()
     return [dict(r) for r in rows]
+
+
+def trial_windows():
+    """Pair up 'trial start' and 'trial stop' events into (start, stop) times."""
+    rows = conn().execute("SELECT ts, message FROM events WHERE kind='trial' ORDER BY ts").fetchall()
+    windows, start = [], None
+    for r in rows:
+        if r["message"].startswith("start"):
+            start = r["ts"]
+        elif r["message"].startswith("stop") and start is not None:
+            windows.append((start, r["ts"]))
+            start = None
+    return windows, start
+
+
+def alert_times(kinds, since):
+    marks = ",".join("?" * len(kinds))
+    rows = conn().execute(f"SELECT ts FROM alerts WHERE kind IN ({marks}) AND ts>=? ORDER BY ts", (*kinds, since))
+    return [r["ts"] for r in rows]

@@ -226,7 +226,38 @@ def demo_smoke():
         raise HTTPException(400, "Only available in simulation mode")
     sim["smoke_until"] = time.time() + 20
     log("demo", "Simulated smoke event injected for 20 s (demo data)")
+    trial("start", "simulated smoke")
+    threading.Timer(20, trial, ("stop", "simulated smoke")).start()
     return {"ok": True}
+
+
+class TrialIn(BaseModel):
+    action: str = Field(pattern="^(start|stop)$")
+
+
+def trial(action, label="controlled smoke test"):
+    log("trial", f"{action} {label}")
+
+
+@app.post("/api/trial")
+def post_trial(t: TrialIn):
+    _, open_start = db.trial_windows()
+    if t.action == "start" and open_start:
+        raise HTTPException(400, "A test is already running")
+    if t.action == "stop" and not open_start:
+        raise HTTPException(400, "No test is running")
+    trial(t.action)
+    return {"ok": True}
+
+
+@app.get("/api/trial/report")
+def trial_report():
+    """Detection delay, missed tests and false alerts for the controlled smoke tests."""
+    windows, open_start = db.trial_windows()
+    since = windows[0][0] if windows else time.time()
+    out = risk.score_trials(windows, db.alert_times(["gas", "flame_colour"], since))
+    out.update(running=open_start is not None, since=since if windows else None)
+    return out
 
 
 @app.get("/api/status")

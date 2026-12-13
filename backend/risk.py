@@ -84,3 +84,32 @@ def haversine_km(lat1, lon1, lat2, lon2):
     dp, dl = p2 - p1, math.radians(lon2 - lon1)
     h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.asin(math.sqrt(h))
+
+
+def score_trials(windows, alert_times, grace_s=30):
+    """Compare alerts with the times we really made smoke.
+
+    windows: list of (start, stop) for each controlled smoke test.
+    alert_times: when gas/camera alerts were raised.
+    An alert up to grace_s after a test ends still counts for that test.
+    """
+    trials, used = [], set()
+    windows = sorted(windows)
+    for i, (start, stop) in enumerate(windows):
+        end = stop + grace_s
+        if i + 1 < len(windows):
+            end = min(end, windows[i + 1][0])  # an alert belongs to one test only
+        hits = [t for t in alert_times if start <= t < end]
+        used.update(hits)
+        trials.append({"start": start, "stop": stop, "detected": bool(hits),
+                       "delay_s": round(min(hits) - start, 1) if hits else None})
+    false_alerts = [t for t in alert_times if t not in used]
+    delays = sorted(t["delay_s"] for t in trials if t["detected"])
+    return {
+        "trials": trials,
+        "detected": len(delays),
+        "missed": len(trials) - len(delays),
+        "false_alerts": len(false_alerts),
+        "mean_delay_s": round(sum(delays) / len(delays), 1) if delays else None,
+        "max_delay_s": delays[-1] if delays else None,
+    }
