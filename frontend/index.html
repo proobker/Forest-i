@@ -188,6 +188,17 @@
     <button class="edge-tab l" id="tab-left" title="Hide layers">‹</button>
     <button class="edge-tab r" id="tab-right" title="Hide statistics">›</button>
     <button class="locate" id="btn-locate" title="Back to pilot area"><svg><use href="#i-target"/></svg></button>
+    <div class="timebar" id="timebar" hidden>
+      <button class="tb-play" id="tb-play" title="Play through the week">▶</button>
+      <div class="tb-main">
+        <div class="tb-top"><b id="tb-time">–</b><span id="tb-count"></span></div>
+        <input type="range" id="tb-slider" aria-label="Hotspot date and time">
+        <div class="tb-bottom"><span id="tb-range"></span>
+          <span class="tb-ctl"><label for="tb-window">Window</label>
+            <select id="tb-window"><option value="6">6 h</option><option value="24" selected>24 h</option><option value="72">3 days</option><option value="0">All</option></select>
+            <button class="btn flat" id="tb-now">Now</button></span></div>
+      </div>
+    </div>
     <div class="map-banner" data-i18n="banner">Map layers show possible changes and heat signals. They need checking on the ground.</div>
   </section>
 

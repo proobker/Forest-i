@@ -54,3 +54,11 @@ def test_trial_report(client):
     assert client.post("/api/trial", json={"action": "stop"}).status_code == 200
     rep = client.get("/api/trial/report").json()
     assert len(rep["trials"]) == 1 and rep["missed"] == 1
+
+
+def test_loose_mq2_wire_gives_wiring_notice_not_smoke(client):
+    import main
+    main.on_uno({"dev": "UNO_PANEL", "t": 23, "h": 48, "ldr": 680, "gas": 650, "gas_ok": 0})
+    reading = client.get("/api/sensors").json()[0]
+    assert reading["gas_wiring_fault"] is True and "gas_raw" not in reading
+    assert [a["kind"] for a in client.get("/api/alerts").json()] == ["sensor"]

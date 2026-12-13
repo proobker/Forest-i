@@ -133,6 +133,7 @@ function syncLayers() {
     if (layerOn(name)) g.addTo(map); else map.removeLayer(g);
   }
   setSwipe(layerOn("swipe"));
+  $("#timebar").hidden = !layerOn("hotspots") || !tb.points.length;
   renderLegend();
 }
 $$("[data-layer]").forEach((el) => (el.onchange = syncLayers));
@@ -294,7 +295,7 @@ map.on("move zoom zoomend resize", clipSwipe);
 function renderLegend() {
   const g = [];
   const grp = (name, items, one) => g.push(`<div class="grp"><div class="grp-name"><span class="grip">⠿⠿</span>${name}</div><div class="sw${one ? " one" : ""}">${items.map(([c, l]) => `<div><i style="background:${c}"></i>${l}</div>`).join("")}</div></div>`);
-  if (layerOn("hotspots")) grp("Satellite hotspots", [["#FFEB3B", "Low conf."], ["#FF9800", "Nominal"], ["#D50000", "High conf."], ["#FFFFFF", "Last 24 h"]]);
+  if (layerOn("hotspots")) grp("Satellite hotspots", [["#FFEB3B", "Low conf."], ["#FF9800", "Nominal"], ["#D50000", "High conf."], ["#FFFFFF", "Newest 6 h"]]);
   if (layerOn("vegloss")) grp("Possible veg. loss", [["#E6281E", "NDVI ↓ ≥ 0.2"]], true);
   if (layerOn("burn")) grp("Possible burn scar", [["#FF7800", "dNBR ≥ 0.27"]], true);
   if (layerOn("pilot")) grp("Pilot area", [["#FFD54F", pilot ? esc(pilot.name) : "Pilot"]], true);
@@ -305,26 +306,76 @@ function renderLegend() {
 
 // ---------- hotspots ----------
 function hsColour(c) { return c === "h" || c === "high" ? "#D50000" : c === "l" || c === "low" ? "#FFEB3B" : "#FF9800"; }
+// time slider: show only hotspots seen in a window that ends at the slider time
+const HOUR = 36e5;
+const tb = { points: [], min: 0, max: 0, follow: true, timer: null };
+const hsTime = (p) => Date.parse(`${p.date}T${p.time_utc}:00Z`);
+const npt = (ms) => new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kathmandu", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
 async function loadHotspots() {
   try {
     const d = await api("/api/hotspots");
     state.hotspots = d;
-    layers.hotspots.clearLayers();
-    const now = Date.now();
-    for (const p of d.points) {
-      const recent = now - Date.parse(`${p.date}T${p.time_utc}:00Z`) < 864e5;
-      L.circleMarker([p.lat, p.lon], {
-        radius: 4 + Math.min(6, Math.sqrt(p.frp_mw || 0)), color: recent ? "#FFFFFF" : "#5D1A00", weight: recent ? 2 : 1,
-        fillColor: hsColour(p.confidence), fillOpacity: .9,
-      }).bindPopup(`<b>Potential hotspot</b><br>${esc(p.date)} ${esc(p.time_utc)} UTC (${p.daynight === "N" ? "night" : "day"})<br>
-        ${esc(p.satellite)} · confidence ${esc(p.confidence)}<br>Fire radiative power ${p.frp_mw} MW<br>
-        ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}<br><i>Heat signal, not a confirmed fire. Needs checking.</i>`).addTo(layers.hotspots);
-    }
+    tb.points = d.points.map((p) => ({ ...p, t: hsTime(p) })).sort((a, b) => a.t - b.t);
+    setupSlider();
     renderHotspots(d);
   } catch (e) {
     $("#hs-meta").textContent = `NASA FIRMS unavailable: ${e.message}`;
   }
 }
+
+function setupSlider() {
+  const slider = $("#tb-slider");
+  if (!tb.points.length) { $("#timebar").hidden = true; return; }
+  $("#timebar").hidden = !layerOn("hotspots");
+  tb.min = Math.floor(tb.points[0].t / HOUR) * HOUR;
+  tb.max = Math.ceil(Math.max(Date.now(), tb.points[tb.points.length - 1].t) / HOUR) * HOUR;
+  slider.min = tb.min;
+  slider.max = tb.max;
+  slider.step = HOUR;
+  if (tb.follow || +slider.value < tb.min) slider.value = tb.max;
+  drawHotspots();
+}
+
+function drawHotspots() {
+  const end = +$("#tb-slider").value;
+  const win = +$("#tb-window").value;
+  const start = win ? end - win * HOUR : tb.min;
+  const shown = tb.points.filter((p) => p.t > start && p.t <= end);
+  layers.hotspots.clearLayers();
+  for (const p of shown) {
+    const age = (end - p.t) / Math.max(end - start, HOUR);   // 0 = newest, 1 = oldest in window
+    const fresh = end - p.t < 6 * HOUR;
+    L.circleMarker([p.lat, p.lon], {
+      radius: 4 + Math.min(6, Math.sqrt(p.frp_mw || 0)), color: fresh ? "#FFFFFF" : "#5D1A00", weight: fresh ? 2 : 1,
+      fillColor: hsColour(p.confidence), fillOpacity: 0.95 - age * 0.6, opacity: 1 - age * 0.5,
+    }).bindPopup(`<b>Potential hotspot</b><br>${npt(p.t)} NPT (${p.daynight === "N" ? "night" : "day"} pass)<br>
+      ${esc(p.satellite)} · confidence ${esc(p.confidence)}<br>Fire radiative power ${p.frp_mw} MW<br>
+      ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}<br><i>Heat signal, not a confirmed fire. Needs checking.</i>`).addTo(layers.hotspots);
+  }
+  $("#tb-time").textContent = `${npt(end)} NPT`;
+  $("#tb-range").textContent = win ? `${npt(start)} → ${npt(end)}` : `All up to ${npt(end)}`;
+  $("#tb-count").textContent = `${shown.length} hotspot${shown.length === 1 ? "" : "s"}`;
+  tb.shown = shown.length;
+  if (state.hotspots) renderHotspots(state.hotspots);
+}
+
+function playSlider() {
+  const btn = $("#tb-play"), slider = $("#tb-slider");
+  if (tb.timer) { clearInterval(tb.timer); tb.timer = null; btn.textContent = "▶"; return; }
+  if (+slider.value >= tb.max) slider.value = tb.min;
+  tb.follow = false;
+  btn.textContent = "❚❚";
+  tb.timer = setInterval(() => {
+    slider.value = Math.min(tb.max, +slider.value + 3 * HOUR);
+    drawHotspots();
+    if (+slider.value >= tb.max) { playSlider(); tb.follow = true; }
+  }, 300);
+}
+$("#tb-play").onclick = playSlider;
+$("#tb-slider").oninput = () => { tb.follow = +$("#tb-slider").value >= tb.max; drawHotspots(); };
+$("#tb-window").onchange = drawHotspots;
+$("#tb-now").onclick = () => { $("#tb-slider").value = tb.max; tb.follow = true; drawHotspots(); };
 
 function renderHotspots(d) {
   $("#cnt-fire").textContent = d.points.length ? d.points.length : "";
@@ -335,6 +386,7 @@ function renderHotspots(d) {
   const latest = d.points.reduce((a, p) => (!a || `${p.date}${p.time_utc}` > `${a.date}${a.time_utc}` ? p : a), null);
   kv("#hs-table", [
     ["Hotspots in Nepal", d.points.length],
+    ["Shown on map (time slider)", tb.shown ?? d.points.length],
     ["Within 30 km of pilot", near, near > 0],
     ["High confidence", d.points.filter((p) => p.confidence === "h" || p.confidence === "high").length],
     ["Latest detection", latest ? `${latest.date} ${latest.time_utc} UTC` : "None"],
@@ -513,6 +565,7 @@ const NAMES = {
   temperature: ["Temperature (DHT11)", (v) => `${v} °C`], humidity: ["Humidity (DHT11)", (v) => `${v} %`],
   lm35_c: ["Temperature (LM35)", (v) => `${v} °C`], light_raw: ["Light (LDR raw)", (v) => v], rssi: ["Wi-Fi signal", (v) => `${v} dBm`],
   pump_on: ["Pump", (v) => (v ? "RUNNING" : "off")],
+  gas_wiring_fault: ["MQ-2 wiring", () => "CHECK A3 WIRE"],
 };
 async function loadSensors() {
   const list = await api("/api/sensors");
@@ -528,7 +581,7 @@ async function loadSensors() {
     if (d.gas_warming_up) rows.push(["MQ-2 status", "warming up / learning baseline"]);
     for (const [k, [label, f]] of Object.entries(NAMES)) {
       if (d[k] === undefined || d[k] === null) continue;
-      rows.push([label, f(d[k]), (k === "gas_raw" && d.gas_anomaly) || (k === "pump_on" && d.pump_on)]);
+      rows.push([label, f(d[k]), (k === "gas_raw" && d.gas_anomaly) || (k === "pump_on" && d.pump_on) || k === "gas_wiring_fault"]);
     }
   }
   kv("#sensor-table", rows);

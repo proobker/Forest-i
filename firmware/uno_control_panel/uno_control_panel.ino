@@ -1,6 +1,6 @@
-// forest-i Arduino Uno control panel (Einstronic 9-in-1 shield) <-> Raspberry Pi over USB serial 115200
+// forest-i Arduino Uno control panel (9-in-1 learning shield, tested on B04505) <-> Raspberry Pi over USB 115200
 //
-// Uno -> Pi, one JSON line every 2 s:  {"dev":"UNO_PANEL","t":24.0,"h":55,"lm35":25.1,"ldr":512,"gas":310,"pump":0}
+// Uno -> Pi, one JSON line every 2 s:  {"dev":"UNO_PANEL","t":24.0,"h":55,"ldr":512,"gas":310,"gas_ok":1,"pump":0}
 //          events:                     {"evt":"sw1"}  {"evt":"sw2"}  {"evt":"pump_off"}  {"evt":"boot"}
 // Pi -> Uno commands (one per line):   ALERT 0|1   PUMP <ms>   STOP   BUZZ <ms>   RGB R|G|B|Y|O   PING
 //
@@ -9,6 +9,10 @@
 // as well as on the Pi, and always switch off on their own.
 //
 // MQ-2 gas sensor: AO -> A3, VCC -> 5V, GND -> GND (the Uno runs on 5 V, so no divider needed).
+// gas_ok is 0 when the A3 reading jumps around a lot, which means a loose or missing wire.
+//
+// Buttons: we read each button's resting level at power-on, so it works whether the shield
+// pulls the button up or down. Don't hold a button while the Uno starts.
 //
 // Library: "DHT sensor library" by Adafruit (Library Manager).
 
@@ -16,7 +20,7 @@
 
 const uint8_t SW1 = 2, SW2 = 3, DHT_PIN = 4, BUZZER = 5, PUMP = 7;
 const uint8_t RGB_R = 9, RGB_G = 10, RGB_B = 11, LED2 = 12, LED1 = 13;
-const uint8_t LDR = A1, LM35 = A2, MQ2 = A3;
+const uint8_t LDR = A1, MQ2 = A3;
 const bool RGB_ACTIVE_LOW = false;     // check your shield's RGB LED polarity and flip if colours invert
 const unsigned long PUMP_MAX_MS = 10000;
 
@@ -25,6 +29,13 @@ bool alertOn = false;
 unsigned long pumpUntil = 0, buzzUntil = 0, lastSend = 0;
 char line[32];
 uint8_t len = 0;
+
+struct Button {
+  uint8_t pin;
+  bool idle, down;
+  unsigned long changed;
+};
+Button sw1 = {SW1}, sw2 = {SW2};
 
 void rgb(bool r, bool g, bool b) {
   digitalWrite(RGB_R, r ^ RGB_ACTIVE_LOW);
@@ -59,18 +70,38 @@ void handle(char* cmd) {
   }
 }
 
-bool pressed(uint8_t pin, bool& was) {   // edge detect with crude debounce; shield buttons pull LOW
-  bool now = digitalRead(pin) == LOW;
-  bool edge = now && !was;
-  was = now;
-  if (edge) delay(30);
-  return edge;
+// true once per press: level differs from the resting level for 40 ms
+bool pressed(Button& b) {
+  bool active = digitalRead(b.pin) != b.idle;
+  if (active == b.down) { b.changed = millis(); return false; }
+  if (millis() - b.changed < 40) return false;
+  b.down = active;
+  b.changed = millis();
+  return active;
+}
+
+// average of 16 reads, also tells how much the readings spread
+int readAvg(uint8_t pin, int& spread) {
+  long sum = 0;
+  int lo = 1023, hi = 0;
+  for (uint8_t i = 0; i < 16; i++) {
+    int v = analogRead(pin);
+    sum += v;
+    lo = min(lo, v);
+    hi = max(hi, v);
+    delayMicroseconds(500);
+  }
+  spread = hi - lo;
+  return sum / 16;
 }
 
 void setup() {
   Serial.begin(115200);
   pinMode(SW1, INPUT_PULLUP);
   pinMode(SW2, INPUT_PULLUP);
+  delay(50);
+  sw1.idle = digitalRead(SW1);
+  sw2.idle = digitalRead(SW2);
   const uint8_t outs[] = {BUZZER, PUMP, RGB_R, RGB_G, RGB_B, LED1, LED2};
   for (uint8_t p : outs) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
   dht.begin();
@@ -101,21 +132,22 @@ void loop() {
     if (!buzzUntil) digitalWrite(BUZZER, phase);
   }
 
-  static bool w1 = false, w2 = false;
-  if (pressed(SW1, w1)) Serial.println(F("{\"evt\":\"sw1\"}"));
-  if (pressed(SW2, w2)) Serial.println(F("{\"evt\":\"sw2\"}"));
+  if (pressed(sw1)) Serial.println(F("{\"evt\":\"sw1\"}"));
+  if (pressed(sw2)) Serial.println(F("{\"evt\":\"sw2\"}"));
 
   if (now - lastSend >= 2000) {
     lastSend = now;
     float t = dht.readTemperature(), h = dht.readHumidity();
-    float lm35 = analogRead(LM35) * (5000.0 / 1023.0) / 10.0;   // 10 mV per °C
+    int ldrSpread, gasSpread;
+    int ldr = readAvg(LDR, ldrSpread);
+    int gas = readAvg(MQ2, gasSpread);
     Serial.print(F("{\"dev\":\"UNO_PANEL\",\"t\":"));
     if (isnan(t)) Serial.print(F("null")); else Serial.print(t, 1);
     Serial.print(F(",\"h\":"));
     if (isnan(h)) Serial.print(F("null")); else Serial.print(h, 0);
-    Serial.print(F(",\"lm35\":")); Serial.print(lm35, 1);
-    Serial.print(F(",\"ldr\":")); Serial.print(analogRead(LDR));
-    Serial.print(F(",\"gas\":")); Serial.print(analogRead(MQ2));
+    Serial.print(F(",\"ldr\":")); Serial.print(ldr);
+    Serial.print(F(",\"gas\":")); Serial.print(gas);
+    Serial.print(F(",\"gas_ok\":")); Serial.print(gasSpread < 60 ? 1 : 0);   // a real MQ-2 changes slowly
     Serial.print(F(",\"pump\":")); Serial.print(digitalRead(PUMP));
     Serial.println('}');
     if (!alertOn) rgb(false, true, false);

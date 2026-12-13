@@ -53,8 +53,8 @@ cam = Camera(config.CAMERA_INDEX)
 
 # ---------- core processing ----------
 
-def raise_alert(source, kind, severity, message):
-    if db.add_alert(source, kind, severity, message):
+def raise_alert(source, kind, severity, message, dedupe_s=60):
+    if db.add_alert(source, kind, severity, message, dedupe_s):
         log("alert", f"[{severity}] {source}: {message}")
         sync_alert_outputs()
 
@@ -109,12 +109,19 @@ def on_uno(msg):
     elif evt:
         log("uno", f"event {evt}")
     else:
+        dev = msg.get("dev", "UNO_PANEL")
         gas = msg.get("gas")
-        process(msg.get("dev", "UNO_PANEL"), "live", {
-            "temperature": msg.get("t"), "humidity": msg.get("h"), "lm35_c": msg.get("lm35"),
-            "light_raw": msg.get("ldr"), "pump_on": msg.get("pump"),
+        data = {"temperature": msg.get("t"), "humidity": msg.get("h"), "light_raw": msg.get("ldr"),
+                "pump_on": msg.get("pump")}
+        if gas is not None and msg.get("gas_ok", 1) == 0:
+            # the reading is jumping around: a loose wire, not smoke. Don't feed it to the smoke check.
+            data["gas_wiring_fault"] = True
+            raise_alert(dev, "sensor", "low", "MQ-2 signal on A3 is jumping around. Check the MQ-2 wires (AO to A3, VCC to 5V, GND).",
+                        dedupe_s=600)
+        elif gas is not None:
             # MQ-2 on Uno A3: 10-bit reading of a 0-5 V signal
-            "gas_raw": gas, "gas_voltage": round(gas * 5 / 1023, 3) if gas is not None else None})
+            data.update(gas_raw=gas, gas_voltage=round(gas * 5 / 1023, 3))
+        process(dev, "live", data)
 
 
 def command(cmd, by="dashboard"):
