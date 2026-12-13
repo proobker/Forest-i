@@ -1,0 +1,42 @@
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+import risk  # noqa: E402
+
+
+def test_gas_baseline_flags_spike_not_noise():
+    random.seed(1)
+    g = risk.GasBaseline(warmup=20)
+    for _ in range(200):
+        r = g.update(1000 + random.gauss(0, 15))
+        assert not r["anomaly"]
+    spike = g.update(1800)
+    assert spike["anomaly"] and spike["z"] > 4
+    # baseline frozen during the spike
+    assert abs(spike["baseline"] - 1000) < 20
+
+
+def test_gas_baseline_silent_during_warmup():
+    g = risk.GasBaseline(warmup=10)
+    assert not any(g.update(v)["anomaly"] for v in [100, 3000, 100, 3000, 100])
+
+
+def test_angstrom_bands():
+    assert risk.angstrom(35, 20) < 2.0   # hot and dry
+    assert risk.angstrom(15, 80) > 4.0   # cool and humid
+
+
+def test_fire_weather_risk_is_explained_and_bounded():
+    hot = risk.fire_weather_risk(36, 15, 30, 20, 10)
+    assert hot["score"] == 100 and hot["level"] == "Very high"
+    assert {f["name"] for f in hot["factors"]} >= {"Angström index", "Wind"}
+    calm = risk.fire_weather_risk(12, 85, 3, 0, 0)
+    assert calm["score"] == 0 and calm["level"] == "Low"
+
+
+def test_dry_days_and_distance():
+    assert risk.dry_days_from([5, 0, 0.2, 0]) == 3
+    assert risk.dry_days_from([0, 0, 2]) == 0
+    assert 85 < risk.haversine_km(27.7172, 85.324, 27.5291, 84.3542) < 110  # Kathmandu–Bharatpur ~97 km
