@@ -773,3 +773,22 @@ setInterval(loadRisk, 5 * 60 * 1000);
 loadHotspots();
 setInterval(loadHotspots, 60 * 1000);
 startCamera();
+
+// AI situation report: the Pi gathers the data, Claude writes it up, we hand it to WhatsApp
+$("#btn-report").onclick = async () => {
+  const btn = $("#btn-report");
+  btn.disabled = true;
+  btn.textContent = "Writing…";
+  try {
+    const r = await api("/api/report", { method: "POST" });
+    $("#report-text").textContent = r.text;
+    $("#report-text").hidden = false;
+    $("#btn-whatsapp").href = r.whatsapp_url;
+    $("#btn-whatsapp").hidden = false;
+    $("#report-meta").textContent = `Written by ${r.by} · ${new Date().toLocaleTimeString()}`;
+  } catch (e) {
+    $("#report-meta").textContent = `Report failed: ${e.message}`;
+  }
+  btn.disabled = false;
+  btn.textContent = "Write again";
+};

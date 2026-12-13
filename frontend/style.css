@@ -290,6 +290,11 @@ aside::-webkit-scrollbar-thumb { background: var(--color-scrollbar); border-radi
 .tb-ctl select { border: 0; border-bottom: 1px solid var(--color-divider); background: none; font-size: var(--fs-small); color: var(--color-text-primary); }
 .tb-ctl .btn { padding: 2px 6px; }
 #tb-slider { width: 100%; accent-color: var(--color-toggle-on); margin: 4px 0; }
+.report-text {
+  white-space: pre-wrap; font: var(--fs-small)/1.45 Roboto, sans-serif; margin: 0 0 8px;
+  background: var(--color-surface-alt); padding: 8px 10px; border-radius: var(--radius-sm); max-height: 320px; overflow: auto;
+}
+a.btn { text-decoration: none; display: inline-block; }
 .map-banner {
   position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 900;
   background: rgba(255,255,255,.94); box-shadow: var(--shadow-float); border-radius: var(--radius-sm);

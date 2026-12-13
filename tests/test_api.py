@@ -64,3 +64,21 @@ def test_loose_mq2_wire_gives_wiring_notice_not_smoke(client):
     reading = client.get("/api/sensors").json()[0]
     assert reading["gas_wiring_fault"] is True and "gas_raw" not in reading
     assert [a["kind"] for a in client.get("/api/alerts").json()] == ["sensor"]
+
+
+def test_report_without_ai_key_still_gives_forecast(client, monkeypatch):
+    import config
+    import public_data
+    import report
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(config, "WHATSAPP_TO", "+977 98-0000-0000")
+    days = [f"2026-12-{d:02d}" for d in range(1, 19)]
+    monkeypatch.setattr(public_data, "forecast", lambda lat, lon: {"daily": {
+        "time": days, "precipitation_sum": [0] * 18, "temperature_2m_max": [30] * 18,
+        "relative_humidity_2m_min": [20] * 18, "wind_speed_10m_max": [15] * 18}})
+    risk_now = {"score": 60, "level": "High", "factors": [], "hotspots_near": []}
+    facts = report.gather(risk_now, [], [], {"points": []})
+    assert [d["date"] for d in facts["forecast"]] == days[-4:]
+    text, by = report.ai_report(facts)
+    assert by.startswith("rules") and "Fire risk now: *High*" in text
+    assert report.whatsapp_link(text).startswith("https://wa.me/9779800000000?text=")

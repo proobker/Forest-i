@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import config
 import db
 import public_data
+import report
 import risk
 from camera import Camera
 from serial_bridge import SerialBridge, valid
@@ -324,6 +325,14 @@ def get_risk():
     out.update(weather=cur, daily=w["daily"], hotspots_near=near, hotspot_error=hs_err, pilot=p,
                sources=["Open-Meteo forecast API", "NASA FIRMS VIIRS NRT"], computed_ts=time.time())
     return out
+
+
+@app.post("/api/report")
+def make_report():
+    facts = report.gather(get_risk(), get_sensors(), get_alerts(), public_data.hotspots())
+    text, by = report.ai_report(facts)
+    log("report", f"situation report written by {by}")
+    return {"text": text, "by": by, "whatsapp_url": report.whatsapp_link(text), "facts": facts}
 
 
 @app.get("/api/camera.jpg")

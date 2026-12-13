@@ -20,6 +20,7 @@ SIMULATE = env("FI_SIMULATE", "0") == "1"         # fake demo data when no hardw
 FIRMS_MAP_KEY = env("FI_FIRMS_MAP_KEY", "")       # optional, for older hotspot dates
 
 # alert limits for the local node (gas uses the baseline check in risk.py)
+WHATSAPP_TO = env("FI_WHATSAPP_TO", "")          # number for reports, e.g. 9779812345678 (keep it in forest-i.env)
 GAS_WARMUP_S = int(env("FI_GAS_WARMUP_S", "60" if SIMULATE else "240"))  # a cold MQ-2 needs a few minutes
 TEMP_HIGH_C = float(env("FI_TEMP_HIGH", "45"))
 HUMIDITY_LOW = float(env("FI_HUMIDITY_LOW", "20"))

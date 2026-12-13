@@ -133,6 +133,14 @@ def start_refresher(log):
     threading.Thread(target=loop, daemon=True).start()
 
 
+def forecast(lat, lon):
+    """Daily weather: the last 14 days, today and the next 3 days."""
+    url = (f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+           "&daily=precipitation_sum,temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max"
+           "&past_days=14&forecast_days=4&timezone=Asia%2FKathmandu")
+    return json.loads(_get(url, 1800))
+
+
 def weather(lat, lon):
     url = (f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
            "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation"
