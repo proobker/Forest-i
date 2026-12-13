@@ -109,7 +109,16 @@ python analysis/satellite_change.py
 It uses free Sentinel-2 L2A images and the ESA WorldCover tree map from Microsoft Planetary Computer (no account). Two cases:
 
 1. **Vegetation change** (Nov 2019 vs Nov 2025): tree-cover pixels where NDVI dropped by 0.2 or more. Both images are from the same season so normal leaf changes matter less.
-2. **Burn indicator** (spring 2021, a record fire year): pixels with dNBR of 0.27 or more (USGS moderate-low burn level).
+2. **Burn indicator** (Feb vs Apr 2021, a record fire year): pixels with dNBR of 0.27 or more (USGS moderate-low burn level) after removing the forest-wide median change (spring leaf fall), and with a low NBR afterwards (≤ 0.1).
+
+Results for the default pilot area (Chure foothills, Makwanpur–Chitwan, about 36,000 ha of tree cover):
+
+| Case | Images | Flagged |
+|---|---|---|
+| Vegetation change | 2019-11-12 → 2025-10-16 | 22.6 ha in 42 patches |
+| Burn indicator | 2021-02-04 → 2021-04-20 | 1,347 ha in 856 patches (seasonal offset 0.13 removed) |
+
+Downloads are cached in `analysis/cache/`. Run one case with `python analysis/satellite_change.py burn_2021`.
 
 Clouds and shadows are removed with the Sentinel-2 scene classification band. Small patches under about 0.3 ha are dropped.
 

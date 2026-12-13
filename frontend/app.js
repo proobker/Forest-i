@@ -244,7 +244,8 @@ function satInfo(st) {
     <ul><li>Pick the clearest Sentinel-2 image in each date window.</li>
     <li>Remove cloud and shadow pixels using the Sentinel-2 scene classification band.</li>
     <li>Keep only tree-cover pixels from ESA WorldCover 2021.</li>
-    <li>Flag a pixel when ${thr}. Drop patches smaller than about 0.3 ha.</li></ul>
+    <li>Flag a pixel when ${thr}. Drop patches smaller than about 0.3 ha.</li>
+    ${st.index === "dNBR" ? "<li>Before that, take off the median change of the whole forest (mostly leaf fall), and only keep pixels with a low NBR after (NBR ≤ 0.1), like real burn scars.</li>" : ""}</ul>
     <h5>Scenes</h5><p>Before: ${st.before.scenes.map(esc).join(", ")}<br>After: ${st.after.scenes.map(esc).join(", ")}</p>
     <p>Sources: ${st.sources.map(esc).join("; ")}. Generated ${esc(st.generated)}.</p>`;
 }
@@ -429,6 +430,7 @@ function renderSat(st) {
     ["Tree cover in pilot", `${st.tree_cover_ha.toLocaleString()} ha`],
     ["Analysed (cloud-free)", `${st.analysed_ha.toLocaleString()} ha`],
     [st.index === "NDVI" ? "Possible loss" : "Possible burn", `${st.flagged_ha} ha (${st.flagged_pct_of_analysed}%)`, st.flagged_ha > 0],
+    ...(st.offset != null ? [["Seasonal change removed", `dNBR ${st.offset}`, false, "Median change over all forest, mostly leaf fall"]] : []),
     ["Flagged patches", st.patches, false, "Possible change only. Needs field or high-resolution checking."],
   ]);
   const labels = st.histogram.map((_, i) => (-1 + i * 0.1).toFixed(1));
