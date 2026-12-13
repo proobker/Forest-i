@@ -1,20 +1,19 @@
 """Situation report for the field team: what is happening now and fire risk for the next 3 days.
 
 The numbers (risk per day) come from our own rules in risk.py using the Open-Meteo forecast.
-If ANTHROPIC_API_KEY is set, Claude writes them up as a short WhatsApp message.
-Without a key we still send a plain report built from the same numbers.
+A free AI model writes them up as a short WhatsApp message. Any OpenAI-style chat API works
+(default: Pollinations, no key; or Gemini / Groq free keys, or Ollama). If the AI fails we send a plain report.
 """
 import json
-import os
 import time
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import config
 import public_data
 import risk
 
-MODEL = "claude-opus-5-5"
 SAT_DIR = Path(__file__).resolve().parent.parent / "frontend" / "data"
 
 SYSTEM = """You write fire situation reports for a forest field team in Nepal. They read them on WhatsApp on a phone.
@@ -87,26 +86,23 @@ def plain_report(facts):
 
 def ai_report(facts):
     """Returns (text, who wrote it). Falls back to the plain report if the AI can't be used."""
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        return plain_report(facts), "rules (no ANTHROPIC_API_KEY set)"
-    import anthropic
-    client = anthropic.Anthropic(timeout=90, max_retries=1)
+    if not config.AI_URL:
+        return plain_report(facts), "rules (AI turned off)"
+    body = json.dumps({"model": config.AI_MODEL, "messages": [
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": json.dumps(facts, ensure_ascii=False)}]}).encode()
+    headers = {"Content-Type": "application/json", "User-Agent": "forest-i/0.1"}
+    if config.AI_KEY:
+        headers["Authorization"] = f"Bearer {config.AI_KEY}"
     try:
-        r = client.beta.messages.create(
-            model=MODEL, max_tokens=16000, system=SYSTEM,
-            output_config={"effort": "medium"},
-            betas=["server-side-fallback-2026-07-01"], fallbacks="default",  # another model takes over if one declines
-            messages=[{"role": "user", "content": json.dumps(facts, ensure_ascii=False)}])
-    except anthropic.AuthenticationError:
-        return plain_report(facts), "rules (API key rejected)"
-    except anthropic.APIConnectionError:
-        return plain_report(facts), "rules (no connection to the AI)"
-    except anthropic.APIStatusError as e:
-        return plain_report(facts), f"rules (AI error {e.status_code})"
-    text = "".join(b.text for b in r.content if b.type == "text").strip()
-    if r.stop_reason == "refusal" or not text:
+        req = urllib.request.Request(config.AI_URL, body, headers)
+        with urllib.request.urlopen(req, timeout=90) as r:
+            text = json.loads(r.read())["choices"][0]["message"]["content"].strip()
+    except Exception as e:
+        return plain_report(facts), f"rules (AI unavailable: {e})"
+    if not text:
         return plain_report(facts), "rules (AI gave no report)"
-    return text, r.model
+    return text, f"AI ({config.AI_MODEL})"
 
 
 def whatsapp_link(text):

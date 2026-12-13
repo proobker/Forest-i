@@ -70,7 +70,7 @@ def test_report_without_ai_key_still_gives_forecast(client, monkeypatch):
     import config
     import public_data
     import report
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(config, "AI_URL", "")
     monkeypatch.setattr(config, "WHATSAPP_TO", "+977 98-0000-0000")
     days = [f"2026-12-{d:02d}" for d in range(1, 19)]
     monkeypatch.setattr(public_data, "forecast", lambda lat, lon: {"daily": {

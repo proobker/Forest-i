@@ -20,6 +20,11 @@ SIMULATE = env("FI_SIMULATE", "0") == "1"         # fake demo data when no hardw
 FIRMS_MAP_KEY = env("FI_FIRMS_MAP_KEY", "")       # optional, for older hotspot dates
 
 # alert limits for the local node (gas uses the baseline check in risk.py)
+# free AI for reports. Gemini: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+# with FI_AI_MODEL=gemini-2.5-flash and a free key from aistudio.google.com. Empty FI_AI_URL turns AI off.
+AI_URL = env("FI_AI_URL", "https://text.pollinations.ai/openai")
+AI_MODEL = env("FI_AI_MODEL", "openai")
+AI_KEY = env("FI_AI_KEY", "")
 WHATSAPP_TO = env("FI_WHATSAPP_TO", "")          # number for reports, e.g. 9779812345678 (keep it in forest-i.env)
 GAS_WARMUP_S = int(env("FI_GAS_WARMUP_S", "60" if SIMULATE else "240"))  # a cold MQ-2 needs a few minutes
 TEMP_HIGH_C = float(env("FI_TEMP_HIGH", "45"))
