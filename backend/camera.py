@@ -14,16 +14,19 @@ except ImportError:
 
 
 class Camera:
-    def __init__(self, index):
-        self.index, self.jpeg, self.ts, self.flame_frac = index, None, 0.0, 0.0
-        self.error = None if cv2 else "OpenCV not installed (sudo apt install python3-opencv)"
+    def __init__(self, index, log=lambda kind, msg: None):
+        self.index, self.jpeg, self.ts, self.flame_frac, self.log = index, None, 0.0, 0.0, log
+        self.error = None if cv2 else "OpenCV not installed (Pi: sudo apt install python3-opencv, PC: pip install opencv-python-headless)"
 
     @property
     def ok(self):
         return self.jpeg is not None and time.time() - self.ts < 5
 
     def start(self):
-        if cv2 is None or self.index < 0:
+        if self.index < 0:
+            return
+        if cv2 is None:
+            self.log("camera", self.error)
             return
         threading.Thread(target=self._loop, daemon=True).start()
 
@@ -33,15 +36,19 @@ class Camera:
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
             if not cap.isOpened():
+                if self.error is None:  # say it once, then keep looking quietly
+                    self.log("camera", f"No webcam at index {self.index}, still looking (FI_CAMERA picks another)")
                 self.error = f"No webcam at index {self.index}"
                 time.sleep(5)
                 continue
             self.error = None
+            self.log("camera", f"Webcam {self.index} connected")
             n = 0
             while True:
                 ok, frame = cap.read()
                 if not ok:
                     self.error = "Webcam read failed"
+                    self.log("camera", "Webcam stopped sending, reconnecting")
                     break
                 n += 1
                 if n % 5 == 0:
@@ -52,6 +59,14 @@ class Camera:
                 time.sleep(0.08)  # about 12 fps, enough and easy on the Pi 3
             cap.release()
             time.sleep(2)
+
+    def push(self, jpeg):
+        """A frame from somewhere else (the Pi relay) instead of a local webcam."""
+        self.jpeg, self.ts, self.error = jpeg, time.time(), None
+        if cv2 is not None:
+            frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+            if frame is not None:
+                self.flame_frac = flame_fraction(frame)
 
     def mjpeg(self):
         last = 0.0

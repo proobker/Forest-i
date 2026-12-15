@@ -52,7 +52,7 @@
   <rect x="1015" y="8" width="188" height="132" rx="14" fill="#FFFFFF" stroke="#E0E0E0"/>
   <rect class="bar" style="animation-delay:1.05s" x="1015" y="8" width="188" height="6" rx="3" fill="#2E7D32"/>
   <circle class="dot" style="animation-delay:0.75s" cx="1185" cy="30" r="5" fill="#2E7D32"/>
-  <text x="1031" y="66" font-size="28" font-weight="700" fill="#2E7D32">17 / 17</text>
+  <text x="1031" y="66" font-size="28" font-weight="700" fill="#2E7D32">24 / 24</text>
   <text x="1031" y="94" font-size="15" font-weight="600" fill="#263238">tests passing</text>
   <text x="1031" y="116" font-size="12" fill="#78909C">pytest</text>
 </g>

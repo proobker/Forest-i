@@ -2,6 +2,8 @@
 # Set up forest-i on a Raspberry Pi. Run from the project folder:  bash deploy/pi_setup.sh
 # Safe to run again: it skips what is already done.
 # The Uno is only flashed when you ask for it:  FLASH_UNO=1 bash deploy/pi_setup.sh
+# Server on a laptop instead (the Pi only forwards the Uno and webcam):
+#   RELAY_TO=http://<laptop-ip>:8000 bash deploy/pi_setup.sh
 # Settings for the server go in forest-i.env (see README), e.g. FI_SERIAL_PORT=none
 set -e
 cd "$(dirname "$0")/.."
@@ -42,6 +44,37 @@ fi
 fi
 
 [ -f forest-i.env ] || echo "FI_SERIAL_PORT=auto" > forest-i.env
+
+if [ -n "$RELAY_TO" ]; then
+# the server runs on a laptop: only forward the Uno and webcam to it
+echo "== relay to $RELAY_TO"
+sed -i '/^FI_SERVER=/d' forest-i.env
+echo "FI_SERVER=$RELAY_TO" >> forest-i.env
+sudo systemctl disable --now forest-i 2>/dev/null || true   # it would hold the Uno's serial port
+sudo tee /etc/systemd/system/forest-i-relay.service >/dev/null <<UNIT
+[Unit]
+Description=forest-i relay (Uno + webcam to the laptop server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$USER
+WorkingDirectory=$DIR
+EnvironmentFile=-$DIR/forest-i.env
+ExecStart=$DIR/.venv/bin/python deploy/pi_relay.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl enable --now forest-i-relay
+sudo systemctl restart forest-i-relay
+sleep 3
+journalctl -u forest-i-relay -n 5 --no-pager
+exit 0
+fi
 
 echo "== start on boot"
 sudo tee /etc/systemd/system/forest-i.service >/dev/null <<EOF
